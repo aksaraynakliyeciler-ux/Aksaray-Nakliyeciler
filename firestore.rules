@@ -1,0 +1,142 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.role == 'admin' || 
+         request.auth.token.admin == true ||
+         request.auth.token.email == 'mustafadogruer68@gmail.com' ||
+         request.auth.token.email == 'aksaraynakliyeciler@gmail.com');
+    }
+
+    // Helper to verify that an account has not been closed / suspended
+    function isAccountActive(userId) {
+      return !exists(/databases/$(database)/documents/users/$(userId)) ||
+             !('isAccountClosed' in get(/databases/$(database)/documents/users/$(userId)).data) ||
+             get(/databases/$(database)/documents/users/$(userId)).data.isAccountClosed == false;
+    }
+
+    // Rate limit helper check for timestamp validation
+    function isValidServerTimestamp(field) {
+      return field == request.time;
+    }
+
+    // ==========================================
+    // Users Collection (Kullanıcı & Profil Yönetimi)
+    // ==========================================
+    match /users/{userId} {
+      // Authenticated users can view public transporter profiles
+      allow read: if isAuthenticated();
+
+      // Creation: must match owner UID, terms & KVKK must be true
+      allow create: if isOwner(userId)
+        && request.resource.data.kvkkAccepted == true
+        && request.resource.data.termsAccepted == true
+        && request.resource.data.phoneShareAccepted == true
+        // Client CANNOT self-grant admin or account closure flags on creation
+        && (!('role' in request.resource.data) || request.resource.data.role == 'user')
+        && (!('isAdmin' in request.resource.data) || request.resource.data.isAdmin == false)
+        && (!('isAccountClosed' in request.resource.data) || request.resource.data.isAccountClosed == false)
+        && (!('verifiedBadge' in request.resource.data) || request.resource.data.verifiedBadge == false)
+        && (!('isSubscribed' in request.resource.data) || request.resource.data.isSubscribed == false);
+
+      // Update:
+      // 1. Regular users CANNOT modify privileged fields (role, isAdmin, isAccountClosed, verifiedBadge, isSubscribed)
+      //    and cannot update profile if their account has been closed.
+      // 2. ONLY server-side verified admins can close accounts (set isAccountClosed) or alter admin permissions / roles!
+      allow update: if (
+        isOwner(userId)
+        && isAccountActive(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'role',
+          'isAdmin',
+          'customClaims',
+          'isAccountClosed',
+          'verifiedBadge',
+          'isSubscribed',
+          'subscriptionExpiresAt'
+        ])
+      ) || isAdmin();
+
+      // Deletion: owner (if active) or verified admin
+      allow delete: if (isOwner(userId) && isAccountActive(userId)) || isAdmin();
+    }
+
+    // ==========================================
+    // Ads (İlanlar) Collection - Canlı Gerçek Zamanlı Veri
+    // ==========================================
+    match /ads/{adId} {
+      // Public read for freight logistics discovery
+      allow read: if true;
+
+      // Creation: must be authenticated, author matches UID, account must not be closed
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && isAccountActive(request.auth.uid)
+        && request.resource.data.content is string
+        && request.resource.data.content.size() >= 10
+        && request.resource.data.content.size() <= 1000
+        // Pinned ads can only be created by verified admins
+        && (request.resource.data.isPinned != true || isAdmin());
+
+      // Update: author can modify content or mark as given, but cannot alter isPinned or createdAt unless admin
+      allow update: if (isOwner(resource.data.userId)
+        && isAccountActive(request.auth.uid)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isPinned', 'createdAt', 'userId']))
+        || isAdmin();
+
+      // Delete: author or verified admin
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    // ==========================================
+    // Reports (Şikayetler & Moderasyon) Collection
+    // ==========================================
+    match /reports/{reportId} {
+      // Any active authenticated user can submit a report against an ad or user
+      allow create: if isAuthenticated()
+        && isAccountActive(request.auth.uid)
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reason is string;
+
+      // Only verified admins can inspect or resolve reports
+      allow read, update, delete: if isAdmin();
+    }
+
+    // ==========================================
+    // Takeover Requests (Numara Devralma) Collection
+    // ==========================================
+    match /takeoverRequests/{requestId} {
+      allow create: if isAuthenticated()
+        && isAccountActive(request.auth.uid)
+        && request.resource.data.requesterUid == request.auth.uid;
+      allow read: if isAuthenticated() && (resource.data.requesterUid == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    // ==========================================
+    // Audit Logs (Yalnızca Admin ve Cloud Functions)
+    // ==========================================
+    match /auditLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ==========================================
+    // Subscriptions (Google Play Billing / Cloud Functions sync)
+    // ==========================================
+    match /subscriptions/{subId} {
+      allow read: if isAuthenticated() && (subId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+  }
+}

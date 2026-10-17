@@ -1,0 +1,40 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.role == 'admin' || 
+         request.auth.token.email == 'mustafadogruer68@gmail.com');
+    }
+
+    function isValidImage() {
+      return request.resource.size <= 5 * 1024 * 1024 // 5 MB max
+        && (request.resource.contentType.matches('image/jpeg')
+            || request.resource.contentType.matches('image/png')
+            || request.resource.contentType.matches('image/webp'));
+    }
+
+    // User profile pictures
+    match /users/{userId}/{fileName} {
+      allow read: if true;
+      allow write: if (isOwner(userId) && isValidImage()) || isAdmin();
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Ad attachments (optional photo uploads)
+    match /ads/{userId}/{adId}/{fileName} {
+      allow read: if true;
+      allow write: if (isOwner(userId) && isValidImage()) || isAdmin();
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+  }
+}

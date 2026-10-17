@@ -1,0 +1,6 @@
+{
+  "name": "Aksaray Nakliyeciler",
+  "description": "Aksaray nakliyecileri ve tır/kamyon şoförleri için sade yük ilanı paylaşım platformu. Resmî bir kurumla ilgisi yoktur, bağımsız özel bir ağdır.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

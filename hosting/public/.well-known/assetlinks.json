@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.aksaraynakliyeciler.app",
+      "sha256_cert_fingerprints": [
+        "14:6D:E9:7D:0F:52:AB:E7:57:38:DE:1C:2B:A4:97:F2:78:B5:46:75:E6:9A:86:18:2A:43:97:51:7E:6F:E1:90"
+      ]
+    }
+  }
+]
