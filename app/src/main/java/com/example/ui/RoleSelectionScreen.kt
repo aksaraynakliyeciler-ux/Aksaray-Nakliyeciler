@@ -58,46 +58,33 @@ fun RoleSelectionScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // HERO KARTI (Resim 1'deki Hasan Dağı & 3 Tır Otoyol Manzarası ve Amblem)
+            // HERO BAŞLIK GÖRSELİ (Aksaray Nakliyeciler Profesyonel 3D Amblem & Header Banner)
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(240.dp),
+                    .aspectRatio(16f / 9f),
                 shape = RoundedCornerShape(20.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF1F5F9))
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    // Tır ve Dağ Manzarası Görseli (Aksaray Hasan Dağı & 3 Tır)
                     Image(
-                        painter = painterResource(id = R.drawable.img_aksaray_trucks_banner),
-                        contentDescription = "Aksaray Nakliyeciler Tır Manzarası",
-                        contentScale = ContentScale.Crop,
+                        painter = painterResource(id = R.drawable.img_aksaray_header_banner),
+                        contentDescription = "Aksaray Nakliyeciler Başlık Görseli",
+                        contentScale = ContentScale.FillWidth,
                         modifier = Modifier.fillMaxSize()
                     )
 
-                    // Üst Gradyan (İkonların okunabilirliği için)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(60.dp)
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent)
-                                )
-                            )
-                    )
-
-
-                    // Sağ Üst: Koyu/Açık Tema Butonu (Resim 1'deki Hilal / Ay İkonu)
+                    // Sağ Üst: Koyu/Açık Tema Butonu
                     if (onToggleTheme != null) {
                         IconButton(
                             onClick = onToggleTheme,
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(10.dp)
+                                .padding(8.dp)
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.5f))
+                                .background(Color.Black.copy(alpha = 0.35f))
                         ) {
                             Icon(
                                 imageVector = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
@@ -106,27 +93,6 @@ fun RoleSelectionScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                    }
-
-                    // Alt Orta: Aksaray Nakliyeciler Yuvarlak Altın Çerçeveli Amblemi
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 8.dp)
-                            .size(76.dp)
-                            .clip(CircleShape)
-                            .background(Color.White)
-                            .border(2.5.dp, Color(0xFFD97706), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_aksaray_logo),
-                            contentDescription = "Aksaray Nakliyeciler Logo",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .size(72.dp)
-                                .clip(CircleShape)
-                        )
                     }
                 }
             }

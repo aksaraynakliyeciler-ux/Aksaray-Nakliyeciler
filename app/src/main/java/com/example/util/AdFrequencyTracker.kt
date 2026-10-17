@@ -59,9 +59,9 @@ object AdFrequencyTracker {
                 }
             }
             AdCategory.CATEGORY_C, AdCategory.CATEGORY_D -> {
-                // Hatlar ve Yardım Kısmı: İlk kullanım reklamsız (1), 2. kullanım reklamlı (2) (1 reklamsız, 1 reklamlı döngü)
+                // Hatlar ve Yardım Kısmı: İlk kullanım reklamsız (1), sonraki 2 kullanım reklamlı (2 ve 3)
                 countCD++
-                countCD % 2 == 0 // 1 -> false, 2 -> true, 3 -> false, 4 -> true
+                (countCD % 3) == 2 || (countCD % 3) == 0
             }
         }
     }
