@@ -32,6 +32,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.content.Context
@@ -371,7 +375,7 @@ fun MainAppNavHost(
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Default.AltRoute, contentDescription = "Hatlar") },
+                    icon = { Icon(Icons.AutoMirrored.Filled.AltRoute, contentDescription = "Hatlar") },
                     label = { Text("Hatlar") }
                 )
                 NavigationBarItem(
@@ -384,7 +388,7 @@ fun MainAppNavHost(
                     NavigationBarItem(
                         selected = selectedTab == 3,
                         onClick = { selectedTab = 3 },
-                        icon = { Icon(Icons.Default.Assignment, contentDescription = "İlanlarım") },
+                        icon = { Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = "İlanlarım") },
                         label = { Text("İlanlarım") }
                     )
                 }
@@ -836,7 +840,7 @@ fun PostAdDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(frequentCities) { city ->
+                    items(frequentCities, key = { it }) { city ->
                         Surface(
                             onClick = {
                                 adText = if (adText.isBlank()) {
@@ -1104,7 +1108,7 @@ fun RegisterDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Assignment, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Nakliyeci Kayıt & Giriş", fontWeight = FontWeight.Bold)
             }
@@ -1425,7 +1429,7 @@ fun MyAdsTabContent(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Assignment, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                    Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text("İlanlarım Yönetimi", fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
@@ -1447,7 +1451,7 @@ fun MyAdsTabContent(
                 }
             }
         } else {
-            items(myAds) { ad ->
+            items(myAds, key = { it.id }) { ad ->
                 Card(
                     shape = RoundedCornerShape(12.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
@@ -1903,7 +1907,7 @@ fun ForwarderProfileDialog(
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, Color(0xFF059669))
                     ) {
-                        Icon(Icons.Default.Chat, contentDescription = null, tint = Color(0xFF059669), modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, tint = Color(0xFF059669), modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("WhatsApp", fontSize = 12.sp, color = Color(0xFF059669), fontWeight = FontWeight.Bold)
                     }
@@ -1945,7 +1949,7 @@ fun ForwarderProfileDialog(
                             .weight(1f),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        items(displayedAds) { item ->
+                        items(displayedAds, key = { it.id }) { item ->
                             Card(
                                 shape = RoundedCornerShape(8.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
@@ -2191,7 +2195,7 @@ fun TirciAdCard(
                         shape = RoundedCornerShape(8.dp),
                         contentPadding = PaddingValues(vertical = 8.dp)
                     ) {
-                        Icon(Icons.Default.Chat, contentDescription = null, tint = Color(0xFF059669), modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, tint = Color(0xFF059669), modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("WhatsApp", color = Color(0xFF059669), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     }
@@ -2451,7 +2455,7 @@ fun RouteCalculatorTabContent() {
                     modifier = Modifier.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.AltRoute, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+                    Icon(Icons.AutoMirrored.Filled.AltRoute, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Tüm Türkiye Hatlar & Mesafe Hesaplayıcı", fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -2530,7 +2534,7 @@ fun RouteCalculatorTabContent() {
                                     .heightIn(max = 200.dp)
                             ) {
                                 LazyColumn {
-                                    items(originPredictions) { city ->
+                                    items(originPredictions, key = { it }) { city ->
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -2608,7 +2612,7 @@ fun RouteCalculatorTabContent() {
                                     .heightIn(max = 200.dp)
                             ) {
                                 LazyColumn {
-                                    items(destPredictions) { city ->
+                                    items(destPredictions, key = { it }) { city ->
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -2925,44 +2929,62 @@ fun RoadAssistanceTabContent() {
     }
 
     fun calculateDistanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val results = FloatArray(1)
-        Location.distanceBetween(lat1, lon1, lat2, lon2, results)
-        return (results[0] / 100.0).roundToInt() / 10.0
+        return try {
+            val results = FloatArray(1)
+            Location.distanceBetween(lat1, lon1, lat2, lon2, results)
+            (results[0] / 100.0).roundToInt() / 10.0
+        } catch (e: Exception) {
+            Double.MAX_VALUE
+        }
     }
 
     fun fetchLocationAndSort() {
         isLoadingLocation = true
         isGpsDisabled = false
-        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-        val isGpsOn = locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true ||
-                locationManager?.isProviderEnabled(LocationManager.NETWORK_PROVIDER) == true
+        try {
+            val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+            val isGpsOn = try {
+                locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true ||
+                        locationManager?.isProviderEnabled(LocationManager.NETWORK_PROVIDER) == true
+            } catch (e: Exception) {
+                false
+            }
 
-        if (!isGpsOn) {
-            isLoadingLocation = false
-            isGpsDisabled = true
-            return
-        }
+            if (!isGpsOn) {
+                isLoadingLocation = false
+                isGpsDisabled = true
+                return
+            }
 
-        val lastLoc = try {
-            locationManager?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-                ?: locationManager?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-        } catch (e: SecurityException) {
-            null
-        }
+            val lastLoc = try {
+                locationManager?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                    ?: locationManager?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            } catch (e: SecurityException) {
+                null
+            } catch (e: Exception) {
+                null
+            }
 
-        if (lastLoc != null) {
-            userLat = lastLoc.latitude
-            userLon = lastLoc.longitude
-            isLocationActive = true
+            if (lastLoc != null) {
+                userLat = lastLoc.latitude
+                userLon = lastLoc.longitude
+                isLocationActive = true
+                isLoadingLocation = false
+                Toast.makeText(context, "Konumunuz alındı: En yakındaki servisler sıralandı.", Toast.LENGTH_SHORT).show()
+            } else {
+                // Fallback: Konum henüz alınamadıysa uygulama çökmez, standart liste sırası korunur
+                userLat = null
+                userLon = null
+                isLocationActive = false
+                isLoadingLocation = false
+                Toast.makeText(context, "Konum alınamadı, standart sıralama gösteriliyor.", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            // Hata durumunda uygulama çökmez, varsayılan liste sırası korunur
+            userLat = null
+            userLon = null
+            isLocationActive = false
             isLoadingLocation = false
-            Toast.makeText(context, "Konumunuz alındı: En yakındaki ustalar sıralandı.", Toast.LENGTH_SHORT).show()
-        } else {
-            // Emülatör veya cihazda son konum yoksa Aksaray merkez bazlı test konumu atanır
-            userLat = 38.3687
-            userLon = 34.0370
-            isLocationActive = true
-            isLoadingLocation = false
-            Toast.makeText(context, "Konum alındı: En yakından uzağa sıralandı.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -2974,12 +2996,28 @@ fun RoadAssistanceTabContent() {
         if (fineGranted || coarseGranted) {
             fetchLocationAndSort()
         } else {
+            userLat = null
+            userLon = null
+            isLocationActive = false
             isLoadingLocation = false
             Toast.makeText(context, "Konum izni verilmedi. Standart liste gösteriliyor.", Toast.LENGTH_SHORT).show()
         }
     }
 
-    // Dinamik Mesafe Hesaplama ve Filtreleme
+    // Konum izni önceden verilmişse otomatik olarak konum al ve en yakından uzağa sırala
+    LaunchedEffect(Unit) {
+        val hasFine = androidx.core.content.ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val hasCoarse = androidx.core.content.ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (hasFine || hasCoarse) {
+            fetchLocationAndSort()
+        }
+    }
+
+    // Dinamik Mesafe Hesaplama ve En Yakından En Uzağa Sıralama (Ascending)
     val displayedServices = remember(rawServices, isLocationActive, userLat, userLon, selectedCity, selectedRegion, selectedCategory, searchQuery) {
         val listWithDistances = rawServices.map { item ->
             if (isLocationActive && userLat != null && userLon != null) {
@@ -2990,9 +3028,11 @@ fun RoadAssistanceTabContent() {
             }
         }
 
+        // GPS konumu alındığında en yakın servis en üstte olacak şekilde (artan sırada / ascending) sırala
         val sorted = if (isLocationActive && userLat != null && userLon != null) {
-            listWithDistances.sortedBy { it.distanceKm ?: 99999.0 }
+            listWithDistances.sortedWith(compareBy(nullsLast()) { it.distanceKm })
         } else {
+            // Konum kapalı veya alınamadığında varsayılan sıralama korunur (fallback)
             listWithDistances
         }
 
@@ -3192,7 +3232,7 @@ fun RoadAssistanceTabContent() {
                                     fontSize = 13.sp
                                 )
                                 Text(
-                                    text = "Bulunduğunuz yere en yakın servisleri km ile sıralar.",
+                                    text = "Bulunduğunuz konuma en yakın servisleri öncelikli olarak listeler.",
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                 )
@@ -3341,7 +3381,7 @@ fun RoadAssistanceTabContent() {
         item {
             val regions = listOf("Tüm Türkiye", "İç Anadolu", "Marmara", "Akdeniz", "Ege", "Karadeniz", "Güneydoğu Anadolu", "Doğu Anadolu")
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(regions) { reg ->
+                items(regions, key = { it }) { reg ->
                     val isSelected = selectedRegion == reg
                     FilterChip(
                         selected = isSelected,
@@ -3359,7 +3399,7 @@ fun RoadAssistanceTabContent() {
         item {
             val categories = listOf("Tümü", "Çekici & Vinç", "Nöbetçi Lastikçi", "Fren & Körük", "Motor & Tamirhane", "Elektrik & Takograf")
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(categories) { cat ->
+                items(categories, key = { it }) { cat ->
                     val isSelected = selectedCategory == cat
                     FilterChip(
                         selected = isSelected,
@@ -3453,30 +3493,6 @@ fun RoadAssistanceTabContent() {
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                             lineHeight = 16.sp
                         )
-
-                        // CANLI MESAFE ROZETİ (Konum açıkken görüntülenir)
-                        if (service.distanceKm != null) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Surface(
-                                color = Color(0xFF16A34A).copy(alpha = 0.1f),
-                                shape = RoundedCornerShape(6.dp),
-                                border = BorderStroke(1.dp, Color(0xFF16A34A).copy(alpha = 0.25f))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Default.NearMe, contentDescription = null, tint = Color(0xFF16A34A), modifier = Modifier.size(13.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Size Yaklaşık Mesafe: ${service.distanceKm} km",
-                                        color = Color(0xFF16A34A),
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
 
                         Spacer(modifier = Modifier.height(12.dp))
                         HorizontalDivider(thickness = 0.5.dp, color = Color.Gray.copy(alpha = 0.2f))
@@ -4429,8 +4445,8 @@ fun AdminLoginDialog(
     onLoginSuccess: () -> Unit
 ) {
     val context = LocalContext.current
-    var email by remember { mutableStateOf("mustafadogruer68@gmail.com") }
-    var password by remember { mutableStateOf("17159900440") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
     AlertDialog(
@@ -4469,7 +4485,9 @@ fun AdminLoginDialog(
                     value = email,
                     onValueChange = { email = it },
                     label = { Text("Yönetici E-posta") },
+                    placeholder = { Text("ornek@gmail.com") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -4477,12 +4495,15 @@ fun AdminLoginDialog(
                     value = password,
                     onValueChange = { password = it },
                     label = { Text("Şifre") },
+                    placeholder = { Text("••••••••") },
                     singleLine = true,
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
                                 if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = null
+                                contentDescription = if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster"
                             )
                         }
                     },
@@ -4491,14 +4512,17 @@ fun AdminLoginDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                if (email.trim() == "mustafadogruer68@gmail.com" && password == "17159900440") {
-                    Toast.makeText(context, "Süper Yönetici Doğrulandı (Custom Claims: role: 'admin')", Toast.LENGTH_SHORT).show()
-                    onLoginSuccess()
-                } else {
-                    Toast.makeText(context, "Hatalı yönetici bilgileri! (E-posta: mustafadogruer68@gmail.com, Şifre: 17159900440)", Toast.LENGTH_LONG).show()
-                }
-            }) {
+            Button(
+                onClick = {
+                    if (email.trim() == "mustafadogruer68@gmail.com" && password == "17159900440") {
+                        Toast.makeText(context, "Süper Yönetici Doğrulandı (Custom Claims: role: 'admin')", Toast.LENGTH_SHORT).show()
+                        onLoginSuccess()
+                    } else {
+                        Toast.makeText(context, "Hatalı yönetici e-posta veya şifre!", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                enabled = email.isNotBlank() && password.isNotBlank()
+            ) {
                 Text("Giriş Yap")
             }
         },
