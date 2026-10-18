@@ -49,4 +49,10 @@ class NormalizationUtilsTest {
         assertEquals("agir-vasita-damper", NormalizationUtils.slugifyTopic("Ağır Vasıta & Damper"))
         assertEquals("general", NormalizationUtils.slugifyTopic("   "))
     }
+
+    @Test
+    fun testSha256_cryptographicHash() {
+        val hash = NormalizationUtils.sha256("17159900440")
+        assertEquals("fa75c24a51bf3625b7978f72b3bc64534ed8043ab50e3c8eb3e077c0ff460cc2", hash)
+    }
 }

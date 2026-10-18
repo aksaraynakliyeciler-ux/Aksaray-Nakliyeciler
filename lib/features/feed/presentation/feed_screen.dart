@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/normalization_utils.dart';
+import '../../../core/utils/turkish_input_formatters.dart';
 import '../services/firestore_ad_service.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../models/ad_model.dart';
@@ -80,6 +81,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               const SizedBox(height: 10),
               TextField(
                 controller: noteController,
+                inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
                 decoration: const InputDecoration(
                   labelText: 'Ek Açıklama (İsteğe bağlı)',
                   border: OutlineInputBorder(),
@@ -136,32 +138,33 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
             final isLoading = snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData;
             final hasError = snapshot.hasError;
 
-            // Filter list using normalizeTr for Turkish insensitive match
+            // Filter list using containsTr for Turkish insensitive match
             final filteredAds = allAds.where((ad) {
               if (hiddenIds.contains(ad.id)) return false;
 
-              final normalizedQuery = normalizeTr(searchQuery);
-              final normalizedContent = normalizeTr(ad.content);
-              final normalizedOrigin = normalizeTr(ad.origin);
-              final normalizedDest = normalizeTr(ad.destination);
-              final normalizedAuthor = normalizeTr(ad.authorName);
-
-              final matchesQuery = normalizedQuery.isEmpty ||
-                  normalizedContent.contains(normalizedQuery) ||
-                  normalizedOrigin.contains(normalizedQuery) ||
-                  normalizedDest.contains(normalizedQuery) ||
-                  normalizedAuthor.contains(normalizedQuery);
+              final matchesQuery = searchQuery.trim().isEmpty ||
+                  containsTr(ad.content, searchQuery) ||
+                  containsTr(ad.origin, searchQuery) ||
+                  containsTr(ad.destination, searchQuery) ||
+                  containsTr(ad.authorName, searchQuery);
 
               final matchesFilter = selectedFilter == 'Tümü' ||
-                  normalizeTr(ad.origin).contains(normalizeTr(selectedFilter)) ||
-                  normalizeTr(ad.destination).contains(normalizeTr(selectedFilter));
+                  containsTr(ad.origin, selectedFilter) ||
+                  containsTr(ad.destination, selectedFilter);
 
               return matchesQuery && matchesFilter;
             }).toList();
 
-            return CustomScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
+            return RefreshIndicator(
+              color: const Color(0xFF1E3A8A),
+              onRefresh: () async {
+                setState(() {});
+                await Future.delayed(const Duration(milliseconds: 500));
+              },
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
@@ -170,6 +173,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                   // Search TextField
                   TextField(
                     controller: _searchController,
+                    inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
                     onChanged: (val) =>
                         ref.read(adSearchQueryProvider.notifier).state = val,
                     onSubmitted: (val) {
@@ -275,29 +279,71 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               hasScrollBody: false,
               child: Center(
                 child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Text(
-                    AppLogger.safeUserErrorMessage(snapshot.error),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.grey),
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.wifi_off_rounded, size: 52, color: Color(0xFFDC2626)),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Bağlantı Kurulamadı',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        AppLogger.safeUserErrorMessage(snapshot.error),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.grey, fontSize: 13),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: () => setState(() {}),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: const Text('Yeniden Dene'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF1E3A8A),
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             )
           else if (filteredAds.isEmpty)
-            const SliverFillRemaining(
+            SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.inbox_outlined, size: 48, color: Colors.grey),
-                    SizedBox(height: 10),
-                    Text(
-                      'Kriterlere uygun aktif yük ilanı bulunamadı.',
-                      style: TextStyle(color: Colors.grey, fontSize: 15),
-                    ),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.inbox_outlined, size: 54, color: Colors.grey),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Kriterlere uygun aktif yük ilanı bulunamadı.',
+                        style: TextStyle(color: Colors.grey, fontSize: 14.5, fontWeight: FontWeight.w500),
+                        textAlign: TextAlign.center,
+                      ),
+                      if (searchQuery.isNotEmpty || selectedFilter != 'Tümü') ...[
+                        const SizedBox(height: 14),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            _searchController.clear();
+                            ref.read(adSearchQueryProvider.notifier).state = '';
+                            ref.read(selectedRegionFilterProvider.notifier).state = 'Tümü';
+                          },
+                          icon: const Icon(Icons.clear_all, size: 18),
+                          label: const Text('Filtreleri Temizle'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF1E3A8A),
+                            side: const BorderSide(color: Color(0xFF1E3A8A)),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             )
@@ -339,7 +385,8 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
               ),
             ),
         ],
-      );
+      ),
+    );
     },
   ),
 );

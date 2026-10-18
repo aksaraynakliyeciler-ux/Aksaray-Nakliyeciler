@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../../../models/ad_model.dart';
 import '../../profile/forwarder_profile_screen.dart';
 
@@ -64,7 +65,8 @@ class AdCard extends StatelessWidget {
     final isPinned = ad.isPinned;
     final isGiven = ad.isGiven;
 
-    return Card(
+    return RepaintBoundary(
+      child: Card(
       elevation: isPinned ? 3 : 1,
       color: isPinned
           ? theme.colorScheme.primaryContainer.withOpacity(0.15)
@@ -107,6 +109,7 @@ class AdCard extends StatelessWidget {
                           backgroundImage: (ad.authorPhotoUrl != null && ad.authorPhotoUrl!.isNotEmpty && ad.authorPhotoUrl!.startsWith('http'))
                               ? NetworkImage(ad.authorPhotoUrl!)
                               : null,
+                          onBackgroundImageError: (_, __) {},
                           child: (ad.authorPhotoUrl == null || ad.authorPhotoUrl!.isEmpty || !ad.authorPhotoUrl!.startsWith('http'))
                               ? Text(
                                   ad.authorName.isNotEmpty ? ad.authorName[0].toUpperCase() : 'N',
@@ -337,6 +340,7 @@ class AdCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

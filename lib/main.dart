@@ -182,9 +182,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           children: [
             Row(
               children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Image.asset(
+                    'assets/images/ic_aksaray_logo.png',
+                    width: 24,
+                    height: 24,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => const Icon(Icons.local_shipping, size: 20, color: Colors.white),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 const Text(
                   'Aksaray Nakliyeciler',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5),
                 ),
                 const SizedBox(width: 8),
                 Container(

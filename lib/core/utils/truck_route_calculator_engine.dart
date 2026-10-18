@@ -61,7 +61,7 @@ class TruckRouteCalculatorEngine {
       final normLoc = normalizeTr(loc);
       if (normLoc.startsWith(normQuery)) {
         startsWithMatches.add(loc);
-      } else if (normLoc.contains(normQuery)) {
+      } else if (normLoc.contains(normQuery) || containsTr(loc, cleanQuery)) {
         containsMatches.add(loc);
       }
       if (startsWithMatches.length + containsMatches.length >= limit * 2) {

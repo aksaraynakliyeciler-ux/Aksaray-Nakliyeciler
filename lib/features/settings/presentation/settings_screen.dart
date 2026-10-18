@@ -5,12 +5,14 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/theme_provider.dart';
+import '../../../core/utils/turkish_input_formatters.dart';
 import '../../account_deletion/presentation/account_deletion_dialog.dart';
 import 'package:go_router/go_router.dart';
 import '../../profile/forwarder_profile_screen.dart';
 import '../../profile/profile_image_service.dart';
 import '../../profile/profile_screen.dart';
 import '../../admin/admin_panel_screen.dart';
+import '../../admin/presentation/admin_login_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   final VoidCallback? onAccountDeleted;
@@ -55,6 +57,131 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _avatarUrl = cachedAvatar;
       });
     }
+  }
+
+  void _showEditProfileDialog() {
+    final nameController = TextEditingController(text: _displayName == 'Kullanıcı' ? '' : _displayName);
+    final companyController = TextEditingController(text: _companyName);
+    final phoneController = TextEditingController(text: _phone);
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Row(
+            children: [
+              Icon(Icons.edit_note, color: Color(0xFF1E3A8A)),
+              SizedBox(width: 8),
+              Text('Nakliyeci Profilini Düzenle', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
+                  decoration: const InputDecoration(
+                    labelText: 'Ad Soyad / Yetkili Kişi *',
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: companyController,
+                  inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
+                  decoration: const InputDecoration(
+                    labelText: 'Firma / Yazıhane Ünvanı',
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [TurkishTextInputFormatter.phone],
+                  decoration: const InputDecoration(
+                    labelText: 'İletişim GSM Numarası *',
+                    hintText: '05XXXXXXXXX',
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSaving ? null : () => Navigator.pop(ctx),
+              child: const Text('Vazgeç'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1E3A8A)),
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final newName = nameController.text.trim();
+                      final newCompany = companyController.text.trim();
+                      final newPhone = phoneController.text.trim();
+
+                      if (newName.isEmpty || newPhone.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Lütfen ad soyad ve telefon numaranızı giriniz.')),
+                        );
+                        return;
+                      }
+
+                      setDialogState(() => isSaving = true);
+                      try {
+                        final prefs = await SharedPreferences.getInstance();
+                        await prefs.setString('user_name', newName);
+                        await prefs.setString('user_company', newCompany);
+                        await prefs.setString('user_phone', newPhone);
+
+                        // user_id yoksa kalıcı oluştur
+                        var uid = prefs.getString('user_id');
+                        if (uid == null || uid.isEmpty) {
+                          uid = 'user_${DateTime.now().millisecondsSinceEpoch}';
+                          await prefs.setString('user_id', uid);
+                        }
+
+                        if (mounted) {
+                          setState(() {
+                            _displayName = newName;
+                            _companyName = newCompany;
+                            _phone = newPhone;
+                            _userId = uid!;
+                          });
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Profil bilgileriniz güncellendi.'),
+                              backgroundColor: Color(0xFF16A34A),
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() => isSaving = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Profil güncellenirken hata oluştu.')),
+                          );
+                        }
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Text('Kaydet'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _pickAvatar(ImageSource source) async {
@@ -441,6 +568,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ],
                         ),
                       ),
+                      IconButton(
+                        onPressed: _showEditProfileDialog,
+                        icon: const Icon(Icons.edit_outlined, size: 20, color: Color(0xFF1E3A8A)),
+                        tooltip: 'Profil Bilgilerini Düzenle',
+                      ),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -630,7 +762,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const AdminPanelScreen(),
+                          builder: (context) => const AdminLoginScreen(),
                         ),
                       );
                     }

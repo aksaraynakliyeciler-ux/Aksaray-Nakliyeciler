@@ -4,6 +4,8 @@ import '../../../models/ad_model.dart';
 import '../../feed/services/firestore_ad_service.dart';
 import '../../../core/utils/app_logger.dart';
 
+import '../../post_ad/presentation/post_ad_screen.dart';
+
 class MyAdsScreen extends StatefulWidget {
   const MyAdsScreen({super.key});
 
@@ -12,7 +14,7 @@ class MyAdsScreen extends StatefulWidget {
 }
 
 class _MyAdsScreenState extends State<MyAdsScreen> {
-  String _userId = 'user_aksaray';
+  String _userId = '';
   bool _isLoadingUser = true;
 
   @override
@@ -26,7 +28,7 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
       final prefs = await SharedPreferences.getInstance();
       if (mounted) {
         setState(() {
-          _userId = prefs.getString('user_id') ?? 'user_aksaray';
+          _userId = prefs.getString('user_id') ?? '';
           _isLoadingUser = false;
         });
       }
@@ -118,18 +120,33 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
                 final ads = snapshot.data ?? [];
 
                 if (ads.isEmpty) {
-                  return const Center(
+                  return Center(
                     child: Padding(
-                      padding: EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(24),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.inbox_outlined, size: 54, color: Colors.grey),
-                          SizedBox(height: 12),
-                          Text(
+                          const Icon(Icons.inbox_outlined, size: 54, color: Colors.grey),
+                          const SizedBox(height: 12),
+                          const Text(
                             'Henüz yayınladığınız bir yük ilanı bulunmuyor.',
                             style: TextStyle(fontSize: 14, color: Colors.grey),
                             textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (context) => const PostAdScreen()),
+                              );
+                            },
+                            icon: const Icon(Icons.mic, size: 18),
+                            label: const Text('Yeni İlan Paylaş'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF1E3A8A),
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                            ),
                           ),
                         ],
                       ),

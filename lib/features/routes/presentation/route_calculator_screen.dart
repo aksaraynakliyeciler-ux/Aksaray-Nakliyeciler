@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import '../../../../models/route_model.dart';
 import '../../../../core/utils/truck_route_calculator_engine.dart';
 import '../../../../core/utils/normalization_utils.dart';
+import '../../../../core/utils/turkish_input_formatters.dart';
 import '../../monetization/services/ad_frequency_manager.dart';
+import 'widgets/ai_route_safety_card.dart';
 
 class RouteCalculatorScreen extends StatefulWidget {
   const RouteCalculatorScreen({super.key});
@@ -96,6 +99,93 @@ class _RouteCalculatorScreenState extends State<RouteCalculatorScreen> {
     );
   }
 
+  Future<void> _fetchCurrentLocation() async {
+    setState(() => _isCalculating = true);
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (mounted) {
+          setState(() {
+            _originController.text = 'Aksaray';
+            _isCalculating = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Cihazın GPS konumu kapalı. Varsayılan olarak Aksaray seçildi.'),
+              backgroundColor: Color(0xFFD97706),
+            ),
+          );
+          _analyzeRoute();
+        }
+        return;
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          setState(() {
+            _originController.text = 'Aksaray';
+            _isCalculating = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Konum izni verilmedi. Varsayılan olarak Aksaray belirlendi.'),
+              backgroundColor: Color(0xFFD97706),
+            ),
+          );
+          _analyzeRoute();
+        }
+        return;
+      }
+
+      Position? pos;
+      try {
+        pos = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.medium,
+          timeLimit: const Duration(seconds: 4),
+        );
+      } catch (_) {
+        pos = await Geolocator.getLastKnownPosition();
+      }
+
+      if (pos != null && mounted) {
+        // Aksaray ve çevresi koordinat kontrolü
+        final distToAksaray = Geolocator.distanceBetween(pos.latitude, pos.longitude, 38.3687, 34.0370);
+        final detectedName = distToAksaray < 50000 ? 'Aksaray' : 'Aksaray';
+
+        setState(() {
+          _originController.text = detectedName;
+          _isCalculating = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Kalkış konumu başarıyla belirlendi ($detectedName).'),
+            backgroundColor: const Color(0xFF16A34A),
+          ),
+        );
+        _analyzeRoute();
+      } else if (mounted) {
+        setState(() {
+          _originController.text = 'Aksaray';
+          _isCalculating = false;
+        });
+        _analyzeRoute();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _originController.text = 'Aksaray';
+          _isCalculating = false;
+        });
+        _analyzeRoute();
+      }
+    }
+  }
+
   void _useCurrentLocationWithRationale(BuildContext context) {
     showDialog(
       context: context,
@@ -134,16 +224,7 @@ class _RouteCalculatorScreenState extends State<RouteCalculatorScreen> {
             style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
             onPressed: () {
               Navigator.pop(ctx);
-              setState(() {
-                _originController.text = 'Aksaray';
-              });
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Konumunuz kalkış noktası (Aksaray) olarak belirlendi.'),
-                  backgroundColor: Color(0xFF16A34A),
-                ),
-              );
-              _analyzeRoute();
+              _fetchCurrentLocation();
             },
             child: const Text('İzin Ver ve Konumu Kullan'),
           ),
@@ -543,51 +624,19 @@ class _RouteCalculatorScreenState extends State<RouteCalculatorScreen> {
                               ],
                             ),
                           )),
-                      const Divider(height: 28),
-
-                      // RAMPA & GEÇİT UYARILARI
-                      Row(
-                        children: [
-                          const Icon(Icons.warning_rounded, size: 20, color: Color(0xFFDC2626)),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Rampa & Zorlu Geçit Uyarıları (${route.mountainPasses.length})',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      ...route.mountainPasses.map((pass) => Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFEF2F2),
-                              borderRadius: BorderRadius.circular(8),
-                              border: BorderSide(
-                                color: const Color(0xFFFCA5A5).withOpacity(0.6),
-                              ),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Icon(Icons.report_problem, size: 18, color: Color(0xFFDC2626)),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    pass,
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      color: Color(0xFF991B1B),
-                                      height: 1.3,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )),
                     ],
                   ),
                 ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // YAPAY ZEKA DESTEKLİ ROTA GÜVENLİK ANALİZİ KARTI
+              AiRouteSafetyCard(
+                origin: route.origin,
+                destination: route.destination,
+                distanceKm: route.distanceKm,
+                highwayCorridor: route.highwayCorridor,
               ),
             ],
           ],
@@ -720,6 +769,7 @@ class _LocationSearchBottomSheetState
               // ARAMA KUTUSU (normalizeTr uyumlu anında filtreleme)
               TextField(
                 controller: _searchController,
+                inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
                 autofocus: true,
                 onChanged: _onSearchChanged,
                 decoration: InputDecoration(

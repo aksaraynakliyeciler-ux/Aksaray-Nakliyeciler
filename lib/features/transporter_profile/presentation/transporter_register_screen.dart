@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/utils/normalization_utils.dart';
+import '../../../core/utils/turkish_input_formatters.dart';
 import '../../../core/utils/app_logger.dart';
 
 class TransporterRegisterScreen extends StatefulWidget {
@@ -276,6 +277,7 @@ class _TransporterRegisterScreenState extends State<TransporterRegisterScreen> {
 
               TextFormField(
                 controller: _nameController,
+                inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
                 decoration: const InputDecoration(
                   labelText: 'Ad Soyad *',
                   prefixIcon: Icon(Icons.person_outline),
@@ -288,6 +290,7 @@ class _TransporterRegisterScreenState extends State<TransporterRegisterScreen> {
 
               TextFormField(
                 controller: _companyController,
+                inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
                 decoration: const InputDecoration(
                   labelText: 'Firma / Yazıhane Adı (İsteğe bağlı)',
                   prefixIcon: Icon(Icons.business_outlined),
@@ -299,6 +302,7 @@ class _TransporterRegisterScreenState extends State<TransporterRegisterScreen> {
               TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
+                inputFormatters: [TurkishTextInputFormatter.phone],
                 decoration: const InputDecoration(
                   labelText: 'GSM Telefon Numarası * (5XX XXX XX XX)',
                   prefixIcon: Icon(Icons.phone_outlined),

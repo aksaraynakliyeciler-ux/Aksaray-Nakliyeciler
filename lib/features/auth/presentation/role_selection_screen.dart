@@ -31,12 +31,42 @@ class RoleSelectionScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 16),
+              // HERO KAPAK GÖRSELİ (Aksaray Nakliyeciler Hasan Dağı ve 3 Tır Kapak Görseli)
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.08),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: AspectRatio(
+                    aspectRatio: 1376 / 768,
+                    child: Image.asset(
+                      'assets/images/img_aksaray_header_banner.jpg',
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        color: const Color(0xFF1E3A8A),
+                        child: const Center(
+                          child: Icon(Icons.local_shipping, size: 48, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+
               // Yasal Bağımsızlık Bilgilendirme Rozeti
               Center(
                 child: Container(
@@ -66,57 +96,82 @@ class RoleSelectionScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+
+              // Resmi Amblem Logosu
+              Center(
+                child: Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.08),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/images/ic_aksaray_logo.png',
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        color: const Color(0xFF1E3A8A),
+                        child: const Icon(Icons.local_shipping, size: 36, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
 
               // Başlık ve Karşılama
               const Text(
                 'Aksaray Nakliyeciler',
                 style: TextStyle(
-                  fontSize: 26,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF1E3A8A),
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               const Text(
                 'Lütfen platformu kullanma amacınızı seçiniz.\nBu seçimi dilediğiniz an ayarlardan değiştirebilirsiniz.',
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 13,
                   color: Color(0xFF64748B),
-                  height: 1.4,
+                  height: 1.35,
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 36),
+              const SizedBox(height: 20),
 
               // SEÇENEK 1: Ben Tırcı / Şoförüm
-              Expanded(
-                child: _buildRoleCard(
-                  context: context,
-                  title: 'Ben Tırcı / Şoförüm',
-                  subtitle: 'Aksaray ve çevresinde yük arıyorum, dönüş yükü bulmak ve hat/mazot hesabı yapmak istiyorum.',
-                  icon: Icons.local_shipping,
-                  badge: 'Şoför & Araç Sahibi',
-                  badgeColor: const Color(0xFF1E3A8A),
-                  accentColor: const Color(0xFF2563EB),
-                  onTap: () => _selectRole(context, UserRole.trucker),
-                ),
+              _buildRoleCard(
+                context: context,
+                title: 'Ben Tırcı / Şoförüm',
+                subtitle: 'Aksaray ve çevresinde yük arıyorum, dönüş yükü bulmak ve hat/mazot hesabı yapmak istiyorum.',
+                icon: Icons.local_shipping,
+                badge: 'Şoför & Araç Sahibi',
+                badgeColor: const Color(0xFF1E3A8A),
+                accentColor: const Color(0xFF2563EB),
+                onTap: () => _selectRole(context, UserRole.trucker),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
               // SEÇENEK 2: Ben Nakliyeciyim
-              Expanded(
-                child: _buildRoleCard(
-                  context: context,
-                  title: 'Ben Nakliyeciyim',
-                  subtitle: 'Yük ilanım var, tır veya kamyon arıyorum. Sesli veya serbest metinle formsuz ilan paylaşmak istiyorum.',
-                  icon: Icons.assignment_outlined,
-                  badge: 'Yük Veren & Yazıhane',
-                  badgeColor: const Color(0xFFD97706),
-                  accentColor: const Color(0xFFF59E0B),
-                  onTap: () => _selectRole(context, UserRole.transporter),
-                ),
+              _buildRoleCard(
+                context: context,
+                title: 'Ben Nakliyeciyim',
+                subtitle: 'Yük ilanım var, tır veya kamyon arıyorum. Sesli veya serbest metinle formsuz ilan paylaşmak istiyorum.',
+                icon: Icons.assignment_outlined,
+                badge: 'Yük Veren & Yazıhane',
+                badgeColor: const Color(0xFFD97706),
+                accentColor: const Color(0xFFF59E0B),
+                onTap: () => _selectRole(context, UserRole.transporter),
               ),
               const SizedBox(height: 20),
 

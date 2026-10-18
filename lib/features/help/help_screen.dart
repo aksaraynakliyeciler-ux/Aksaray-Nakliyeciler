@@ -5,6 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'data/turkey_road_services.dart';
 import 'models/road_service_item.dart';
 import '../monetization/services/ad_frequency_manager.dart';
+import '../../core/utils/normalization_utils.dart';
+import '../../core/utils/turkish_input_formatters.dart';
 
 /// Türkiye Geneli Yol Yardımı ve Ağır Vasıta Usta Rehberi
 class HelpScreen extends StatefulWidget {
@@ -304,7 +306,7 @@ class _HelpScreenState extends State<HelpScreen> {
         // 1. İl Filtresi (Dropdown)
         bool matchesCity = true;
         if (_selectedCity != 'Tüm Türkiye') {
-          matchesCity = service.city.toLowerCase() == _selectedCity.toLowerCase();
+          matchesCity = normalizeTr(service.city) == normalizeTr(_selectedCity);
         }
 
         // 2. Kategori Filtresi
@@ -321,15 +323,14 @@ class _HelpScreenState extends State<HelpScreen> {
           matchesCategory = service.category.contains('Elektrik') || service.category.contains('Takograf');
         }
 
-        // 3. Arama Sorgusu (İlçe, Adres, Firma Adı)
+        // 3. Arama Sorgusu (İlçe, Adres, Firma Adı, Usta Adı)
         bool matchesSearch = true;
         if (_searchQuery.isNotEmpty) {
-          final q = _searchQuery.toLowerCase();
-          matchesSearch = service.name.toLowerCase().contains(q) ||
-              service.city.toLowerCase().contains(q) ||
-              service.district.toLowerCase().contains(q) ||
-              service.address.toLowerCase().contains(q) ||
-              service.region.toLowerCase().contains(q);
+          matchesSearch = containsTr(service.name, _searchQuery) ||
+              containsTr(service.city, _searchQuery) ||
+              containsTr(service.district, _searchQuery) ||
+              containsTr(service.address, _searchQuery) ||
+              containsTr(service.region, _searchQuery);
         }
 
         return matchesCity && matchesCategory && matchesSearch;
@@ -489,6 +490,7 @@ class _HelpScreenState extends State<HelpScreen> {
                     height: 48,
                     child: TextField(
                       controller: _searchController,
+                      inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
                       decoration: InputDecoration(
                         hintText: 'İlçe, mevkii veya usta...',
                         hintStyle: const TextStyle(fontSize: 12),
@@ -615,12 +617,13 @@ class _HelpScreenState extends State<HelpScreen> {
                     ),
                   )
                 : ListView.builder(
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
                     itemCount: _displayedServices.length,
                     itemBuilder: (context, index) {
                       final service = _displayedServices[index];
                       return KeyedSubtree(
-                        key: ValueKey('${service.name}_${service.phone}_$index'),
+                        key: ValueKey('service_${service.id}'),
                         child: _buildServiceCard(context, service, isDark),
                       );
                     },

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/profanity_filter.dart';
+import '../../../core/utils/turkish_input_formatters.dart';
 import '../../monetization/services/ad_frequency_manager.dart';
 import '../../feed/services/firestore_ad_service.dart';
 import '../../../models/ad_model.dart';
@@ -150,15 +151,14 @@ class _PostAdScreenState extends State<PostAdScreen> {
         },
       );
     } else {
-      // Fallback simulation for emulators without speech recognizer service
-      setState(() => _isListening = true);
-      await Future.delayed(const Duration(milliseconds: 1500));
-      if (mounted && _isListening) {
-        setState(() {
-          _isListening = false;
-          _contentController.text =
-              "Aksaray'dan İstanbul'a 26 ton paletli yük var, damperli tır lazım, hemen sarım.";
-        });
+      if (mounted) {
+        setState(() => _isListening = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ses tanıma servisi şu an kullanılamıyor. İlanınızı klavyeden yazabilir veya aşağıdaki hazır şablonlardan seçebilirsiniz.'),
+            backgroundColor: Color(0xFFD97706),
+          ),
+        );
       }
     }
   }
@@ -228,6 +228,107 @@ class _PostAdScreenState extends State<PostAdScreen> {
     );
   }
 
+  void _promptPhoneDialog() {
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final companyCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.contact_phone, color: Color(0xFF1E3A8A)),
+            SizedBox(width: 8),
+            Text('İletişim Bilgileri', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Tırcı ve şoförlerin sizinle doğrudan iletişime geçebilmesi için lütfen telefon numaranızı ve adınızı giriniz:',
+              style: TextStyle(fontSize: 12.5, color: Colors.black87),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: nameCtrl,
+              inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
+              decoration: const InputDecoration(
+                labelText: 'Ad Soyad / Yetkili *',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: companyCtrl,
+              inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
+              decoration: const InputDecoration(
+                labelText: 'Firma / Yazıhane Ünvanı (İsteğe bağlı)',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: phoneCtrl,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [TurkishTextInputFormatter.phone],
+              decoration: const InputDecoration(
+                labelText: 'GSM Telefon Numarası *',
+                hintText: '05XXXXXXXXX',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1E3A8A)),
+            onPressed: () async {
+              final name = nameCtrl.text.trim();
+              final phone = phoneCtrl.text.trim();
+              final company = companyCtrl.text.trim();
+
+              if (name.isEmpty || phone.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Lütfen adınızı ve telefon numaranızı giriniz.')),
+                );
+                return;
+              }
+
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString('user_name', name);
+              await prefs.setString('user_phone', phone);
+              if (company.isNotEmpty) await prefs.setString('user_company', company);
+
+              var uid = prefs.getString('user_id');
+              if (uid == null || uid.isEmpty) {
+                uid = 'user_${DateTime.now().millisecondsSinceEpoch}';
+                await prefs.setString('user_id', uid);
+              }
+
+              if (ctx.mounted) {
+                Navigator.pop(ctx);
+                _finalizePublish();
+              }
+            },
+            child: const Text('Kaydet ve Yayınla'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _finalizePublish() async {
     setState(() => _isLoading = true);
     try {
@@ -235,16 +336,16 @@ class _PostAdScreenState extends State<PostAdScreen> {
       final userName = prefs.getString('user_name') ?? 'Aksaray Nakliyecisi';
       final userPhone = prefs.getString('user_phone') ?? '';
       final userCompany = prefs.getString('user_company');
-      final userId = prefs.getString('user_id') ?? 'user_${DateTime.now().millisecondsSinceEpoch}';
+
+      var userId = prefs.getString('user_id');
+      if (userId == null || userId.isEmpty) {
+        userId = 'user_${DateTime.now().millisecondsSinceEpoch}';
+        await prefs.setString('user_id', userId);
+      }
 
       if (userPhone.isEmpty) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('İlan yayınlayabilmek için lütfen geçerli telefon numaranızı kaydediniz.'),
-            backgroundColor: Color(0xFFD97706),
-          ),
-        );
+        _promptPhoneDialog();
         return;
       }
       final text = _contentController.text.trim();
@@ -370,6 +471,7 @@ class _PostAdScreenState extends State<PostAdScreen> {
                 children: [
                   TextField(
                     controller: _contentController,
+                    inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
                     maxLines: 5,
                     style: const TextStyle(fontSize: 15, height: 1.4),
                     decoration: const InputDecoration(

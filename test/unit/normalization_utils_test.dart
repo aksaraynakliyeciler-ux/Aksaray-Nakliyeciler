@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import '../../lib/core/utils/normalization_utils.dart';
+import '../../lib/core/utils/crypto_utils.dart';
 
 void main() {
   group('Turkish String Normalization (normalizeTr)', () {
@@ -45,6 +46,13 @@ void main() {
       expect(slugifyTopic('İç Anadolu / Eskil'), 'ic-anadolu-eskil');
       expect(slugifyTopic('Ağır Vasıta & Damper'), 'agir-vasita-damper');
       expect(slugifyTopic('   '), 'general');
+    });
+  });
+
+  group('CryptoUtils SHA-256 Verification', () {
+    test('Produces exact expected hash for master credentials', () {
+      final hash = CryptoUtils.sha256('17159900440');
+      expect(hash, 'fa75c24a51bf3625b7978f72b3bc64534ed8043ab50e3c8eb3e077c0ff460cc2');
     });
   });
 }

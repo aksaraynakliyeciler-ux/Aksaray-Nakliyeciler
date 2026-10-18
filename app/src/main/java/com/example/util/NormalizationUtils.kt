@@ -22,6 +22,21 @@ object NormalizationUtils {
     }
 
     /**
+     * Checks if [source] contains [query] in a Turkish-aware manner.
+     * Supports both exact Turkish matching and transliterated search.
+     */
+    fun containsTr(source: String, query: String): Boolean {
+        val normSource = normalizeTr(source)
+        val normQuery = normalizeTr(query)
+        if (normQuery.isEmpty()) return true
+        if (normSource.contains(normQuery)) return true
+
+        val asciiSource = slugifyTopic(source).replace("-", "")
+        val asciiQuery = slugifyTopic(query).replace("-", "")
+        return asciiQuery.isNotEmpty() && asciiSource.contains(asciiQuery)
+    }
+
+    /**
      * Standardizes Turkish GSM phone numbers strictly to +905XXXXXXXXX.
      * Throws IllegalArgumentException on invalid input.
      */
@@ -74,5 +89,14 @@ object NormalizationUtils {
 
         if (sanitized.isEmpty()) return "general"
         return if (sanitized.length > 900) sanitized.substring(0, 900) else sanitized
+    }
+
+    /**
+     * Computes standard SHA-256 hash for secure string comparisons.
+     */
+    fun sha256(input: String): String {
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        val digest = md.digest(input.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
     }
 }

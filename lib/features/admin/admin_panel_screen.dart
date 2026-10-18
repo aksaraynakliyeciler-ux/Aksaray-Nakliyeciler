@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../models/user_model.dart';
 import '../../core/utils/app_logger.dart';
+import '../../core/utils/normalization_utils.dart';
+import '../../core/utils/turkish_input_formatters.dart';
 
 class AdminPanelScreen extends StatefulWidget {
   const AdminPanelScreen({super.key});
@@ -147,13 +149,13 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
             }).whereType<UserModel>().toList();
           }
 
-          // Arama filtresi
+          // Arama filtresi (normalizeTr uyumlu Türkçe karakter desteği)
           if (_searchQuery.isNotEmpty) {
+            final query = normalizeTr(_searchQuery);
             users = users.where((u) {
-              final query = _searchQuery.toLowerCase();
-              return u.displayName.toLowerCase().contains(query) ||
-                  u.phoneNumber.toLowerCase().contains(query) ||
-                  (u.companyName?.toLowerCase().contains(query) ?? false);
+              return normalizeTr(u.displayName).contains(query) ||
+                  normalizeTr(u.phoneNumber).contains(query) ||
+                  (u.companyName != null && normalizeTr(u.companyName!).contains(query));
             }).toList();
           }
 
@@ -194,6 +196,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: TextField(
                   controller: _searchController,
+                  inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
                   decoration: InputDecoration(
                     hintText: 'Kullanıcı adı, telefon veya firma ara...',
                     prefixIcon: const Icon(Icons.search),

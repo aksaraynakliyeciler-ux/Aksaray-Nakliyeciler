@@ -1383,12 +1383,12 @@ object TurkeyLogisticsLocations {
 
         val containsMatches = ALL_LOCATIONS.filter {
             val n = NormalizationUtils.normalizeTr(it)
-            !n.startsWith(norm) && n.contains(norm)
+            !n.startsWith(norm) && (n.contains(norm) || NormalizationUtils.containsTr(it, query.trim()))
         }
 
         val provinceMatches = PROVINCES.filter {
             val n = NormalizationUtils.normalizeTr(it)
-            n.contains(norm) && ALL_LOCATIONS.none { loc -> loc.startsWith(it) }
+            (n.contains(norm) || NormalizationUtils.containsTr(it, query.trim())) && ALL_LOCATIONS.none { loc -> loc.startsWith(it) }
         }
 
         return (startsWithMatches + containsMatches + provinceMatches).distinct().take(limit)

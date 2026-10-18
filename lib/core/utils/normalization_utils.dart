@@ -17,7 +17,24 @@ String normalizeTr(String input) {
       .replaceAll('Ş', 'ş')
       .replaceAll('Ö', 'ö')
       .replaceAll('Ç', 'ç')
-      .toLowerCase();
+      .toLowerCase()
+      .replaceAll('\u0307', '') // Unicode combining dot above cleanup
+      .trim();
+}
+
+/// Checks if [source] contains [query] in a Turkish-aware manner.
+/// Supports both exact Turkish character matching and flexible ASCII transliteration
+/// so drivers can search using either Turkish characters (ç, ğ, ı, ö, ş, ü) or Latin equivalents.
+bool containsTr(String source, String query) {
+  final normSource = normalizeTr(source);
+  final normQuery = normalizeTr(query);
+  if (normQuery.isEmpty) return true;
+  if (normSource.contains(normQuery)) return true;
+
+  // Fallback: check transliterated text (e.g. 'isik' matches 'ışık', 'corlu' matches 'çorlu')
+  final asciiSource = slugifyTopic(source).replaceAll('-', '');
+  final asciiQuery = slugifyTopic(query).replaceAll('-', '');
+  return asciiQuery.isNotEmpty && asciiSource.contains(asciiQuery);
 }
 
 /// Normalizes Turkish phone numbers to strict international E.164 standard:

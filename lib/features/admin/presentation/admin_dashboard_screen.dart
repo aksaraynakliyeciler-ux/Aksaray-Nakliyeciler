@@ -4,6 +4,7 @@ import '../../../../models/ad_model.dart';
 import '../../../../models/report_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../../../core/utils/turkish_input_formatters.dart';
 import 'widgets/change_password_dialog.dart';
 
 /// Aksaray Nakliyeciler Canlı Süper Yönetici Paneli
@@ -210,6 +211,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               children: [
                 TextField(
                   controller: titleController,
+                  inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
                   decoration: const InputDecoration(
                     labelText: 'Duyuru Başlığı',
                     border: OutlineInputBorder(),
@@ -218,6 +220,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 const SizedBox(height: 10),
                 TextField(
                   controller: contentController,
+                  inputFormatters: [TurkishTextInputFormatter.textWithPunctuation],
                   maxLines: 3,
                   decoration: const InputDecoration(
                     labelText: 'Duyuru / İlan Metni',
