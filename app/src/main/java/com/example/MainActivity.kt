@@ -62,6 +62,8 @@ import com.example.util.TakeoverRequest
 import com.example.util.TakeoverStatus
 import com.example.util.TransporterAccount
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.local.AdRepository
 
 // -------------------------------------------------------------
 // VERİ MODELLERİ
@@ -264,8 +266,54 @@ fun MainAppNavHost(
         }
     }
 
-    var adList by remember {
-        mutableStateOf(emptyList<AdItem>())
+    val coroutineScope = rememberCoroutineScope()
+    val adRepository = remember { AdRepository.getInstance(context) }
+    val adList by adRepository.allAds.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    // İlk açılışta veritabanında henüz hiç kayıt yoksa varsayılan kurumsal duyuruyu ekle
+    LaunchedEffect(Unit) {
+        val existing = adRepository.getAllAdsOnce()
+        if (existing.isEmpty()) {
+            val initialAds = listOf(
+                AdItem(
+                    id = "init_pinned_1",
+                    author = "YÖNETİM DUYURUSU",
+                    company = "Aksaray Nakliyeciler Derneği",
+                    phone = "03822150068",
+                    origin = "Aksaray",
+                    destination = "Tüm Türkiye",
+                    content = "Aksaray Nakliyeciler ve Tırcılar Platformuna Hoş Geldiniz. Doğrulanmış nakliyeciler ile güvenli yük taşımacılığı.",
+                    isPinned = true,
+                    isVerified = true,
+                    timeAgo = "Sabit Duyuru"
+                ),
+                AdItem(
+                    id = "init_sample_1",
+                    author = "Aksaray Lojistik",
+                    company = "Aksaray Nakliyat Ltd.",
+                    phone = "05321112233",
+                    origin = "Aksaray",
+                    destination = "İstanbul",
+                    content = "Aksaray OSB'den İstanbul Hadımköy'e 26 ton paletli sanayi yükü, kapaklı veya damperli tır aranıyor.",
+                    isPinned = false,
+                    isVerified = true,
+                    timeAgo = "Bugün"
+                ),
+                AdItem(
+                    id = "init_sample_2",
+                    author = "Aksaray Birlik Taşımacılık",
+                    company = "Birlik Nakliyat",
+                    phone = "05334445566",
+                    origin = "Aksaray",
+                    destination = "İzmir",
+                    content = "Aksaray Sultanhanı'ndan İzmir Kemalpaşa'ya 24 ton dökme yem/arpa yükü, damperli araç aranıyor.",
+                    isPinned = false,
+                    isVerified = true,
+                    timeAgo = "Bugün"
+                )
+            )
+            adRepository.insertAds(initialAds)
+        }
     }
 
     Scaffold(
@@ -415,7 +463,13 @@ fun MainAppNavHost(
             when (selectedTab) {
                 0 -> FeedTabContent(
                     adList = adList,
-                    onUpdateAds = { adList = it },
+                    onUpdateAds = { remainingAds ->
+                        coroutineScope.launch {
+                            val currentIds = adList.map { it.id }.toSet()
+                            val remainingIds = remainingAds.map { it.id }.toSet()
+                            (currentIds - remainingIds).forEach { adRepository.deleteAd(it) }
+                        }
+                    },
                     onNavigateToHelp = { selectedTab = 2 }
                 )
                 1 -> RouteCalculatorTabContent()
@@ -424,10 +478,11 @@ fun MainAppNavHost(
                     adList = adList,
                     userProfile = userProfile,
                     onToggleGiven = { id ->
-                        adList = adList.map { if (it.id == id) it.copy(isGiven = !it.isGiven) else it }
+                        val current = adList.find { it.id == id }?.isGiven ?: false
+                        coroutineScope.launch { adRepository.toggleGiven(id, current) }
                     },
                     onDelete = { id ->
-                        adList = adList.filter { it.id != id }
+                        coroutineScope.launch { adRepository.deleteAd(id) }
                     }
                 )
                 4 -> SubscriptionTabContent()
@@ -444,8 +499,9 @@ fun MainAppNavHost(
                     onOpenAdmin = { showAdminLoginModal = true },
                     onDeleteAccount = {
                         val currentPhone = userProfile.phone
+                        val authorToDelete = userProfile.name
                         userProfile = UserProfile("", null, "", false, false)
-                        adList = adList.filter { it.author != userProfile.name }
+                        coroutineScope.launch { adRepository.deleteAdsByAuthor(authorToDelete) }
                         if (currentPhone.isNotBlank()) {
                             val accounts = DeviceSecurityManager.getRegisteredAccounts(context)
                             DeviceSecurityManager.saveRegisteredAccounts(context, accounts.filter { it.phone != currentPhone })
@@ -470,10 +526,10 @@ fun MainAppNavHost(
             allAds = adList,
             onDismiss = { showPostAdModal = false },
             onPublish = { newAdText ->
-                // Şehirleri metinden otomatik tespit et veya varsayılan ata
-                val detectedCities = TurkeyLogisticsLocations.PROVINCES.filter { prov ->
-                    newAdText.contains(prov, ignoreCase = true)
-                }
+                // Şehirleri metindeki geçiş sırasına göre tespit et
+                val detectedCities = TurkeyLogisticsLocations.PROVINCES
+                    .filter { prov -> newAdText.contains(prov, ignoreCase = true) }
+                    .sortedBy { prov -> newAdText.indexOf(prov, ignoreCase = true) }
                 val originCity = if (detectedCities.isNotEmpty()) detectedCities.first() else "Aksaray"
                 val destCity = if (detectedCities.size > 1) detectedCities[1] else if (detectedCities.size == 1 && detectedCities.first() != "Aksaray") detectedCities.first() else "Türkiye Geneli"
 
@@ -490,7 +546,9 @@ fun MainAppNavHost(
                     timeAgo = "Az önce",
                     photoUrl = userProfile.photoUrl
                 )
-                adList = listOf(newAd) + adList
+                coroutineScope.launch {
+                    adRepository.insertAd(newAd)
+                }
                 showPostAdModal = false
             }
         )
@@ -543,9 +601,12 @@ fun MainAppNavHost(
         AdminDashboardDialog(
             adList = adList,
             onDismiss = { showAdminDashboard = false },
-            onDeleteAd = { adId -> adList = adList.filter { it.id != adId } },
+            onDeleteAd = { adId ->
+                coroutineScope.launch { adRepository.deleteAd(adId) }
+            },
             onTogglePinAd = { adId ->
-                adList = adList.map { if (it.id == adId) it.copy(isPinned = !it.isPinned) else it }
+                val current = adList.find { it.id == adId }?.isPinned ?: false
+                coroutineScope.launch { adRepository.togglePin(adId, current) }
             },
             onAddPinnedAnnouncement = { text ->
                 val pinnedAd = AdItem(
@@ -560,16 +621,10 @@ fun MainAppNavHost(
                     isVerified = true,
                     timeAgo = "Şimdi"
                 )
-                adList = listOf(pinnedAd) + adList
+                coroutineScope.launch { adRepository.insertAd(pinnedAd) }
             },
             onAddCustomAd = { customAd ->
-                adList = if (customAd.isPinned) {
-                    listOf(customAd) + adList
-                } else {
-                    val pinned = adList.filter { it.isPinned }
-                    val unpinned = adList.filter { !it.isPinned }
-                    pinned + listOf(customAd) + unpinned
-                }
+                coroutineScope.launch { adRepository.insertAd(customAd) }
             }
         )
     }
@@ -1443,10 +1498,9 @@ fun MyAdsTabContent(
                     Column(modifier = Modifier.padding(14.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("${ad.origin} ➔ ${ad.destination}", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                             AssistChip(
                                 onClick = {},
                                 label = {
@@ -1940,13 +1994,8 @@ fun ForwarderProfileDialog(
                                 Column(modifier = Modifier.padding(8.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.End
                                     ) {
-                                        Text(
-                                            "${item.origin} ➔ ${item.destination}",
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.5.sp
-                                        )
                                         if (item.isGiven) {
                                             Text(
                                                 "VERİLDİ",
@@ -2225,8 +2274,8 @@ fun RouteCalculatorTabContent() {
                 origin = "Aksaray (Merkez)",
                 destination = "İstanbul (Avrupa - Hadımköy)",
                 distanceKm = 742,
-                truckTime = "9 Saat 53 Dk",
-                dieselLiters = 245,
+                truckTime = "9 Saat 53 Dk (Toplam: 11s 23dk)",
+                dieselLiters = 220,
                 weighStations = listOf(
                     "Aksaray D300 Karayolları Denetim İstasyonu (Kantar)",
                     "Şereflikoçhisar Karayolları Sabit Tartım İstasyonu",
@@ -2242,10 +2291,10 @@ fun RouteCalculatorTabContent() {
                     "Gerede - Bolu Rampaları (Ağır vasıta takip mesafesi, yoğun kar riski)",
                     "Kuzey Marmara Otoyolu Viyadükleri (Şiddetli yan rüzgar riski, branda güvenliği)"
                 ),
-                tachographBreakInfo = "2 Zorlu Mola (90 Dk Takograf Dinlenmesi)",
-                dieselEstimateCost = "~10780 ₺",
+                tachographBreakInfo = "2 Zorlu Mola (90 Dk Yasal Takograf Dinlenmesi)",
+                dieselEstimateCost = "~9.790 ₺",
                 isGoogleMapsLive = false,
-                highwaySummary = "O-21 Otoyolu -> D750 -> O-4 (TEM Otoyolu) / O-7 Kuzey Marmara"
+                highwaySummary = "O-21 Ankara-Niğde Otoyolu ➔ D750 ➔ O-4 TEM / O-7 Kuzey Marmara"
             )
         )
     }
@@ -2311,7 +2360,7 @@ fun RouteCalculatorTabContent() {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "• Karayolu Güzergahı: Tüm güzergahlar kuş uçuşu değil, tır ve ağır vasıtaların seyrettiği gerçek karayolu ağları üzerinden hesaplanır.",
+                        "• Karayolu Güzergahı: Tüm güzergahlar kuş uçuşu değil, tır ve ağır vasıtaların seyrettiği gerçek karayolu ağları (Google Maps / OSRM / KGM) üzerinden hesaplanır.",
                         fontSize = 12.5.sp,
                         lineHeight = 17.sp
                     )
@@ -2321,7 +2370,7 @@ fun RouteCalculatorTabContent() {
                         lineHeight = 17.sp
                     )
                     Text(
-                        "• 40 Ton Tır Mazot Hesabı: Yüklü standart çekici + dorse için 100 kilometrede 33 litre gerçek otoyol tüketim ortalaması esas alınmıştır.",
+                        "• 40 Ton Tır Mazot Hesabı: Yüklü standart çekici + dorse için 100 kilometrede ~29.65 L net karayolu tüketim katsayısı uygulanır (Örn: Aksaray - Digor ~1029 km = ~305 L).",
                         fontSize = 12.5.sp,
                         lineHeight = 17.sp
                     )
@@ -2980,8 +3029,134 @@ fun AiRouteSafetyCardCompose(
                 icon = Icons.Default.AcUnit
             )
         )
-        directives.add("Alacabel Geçidi öncesinde hava ve yol durumunu teyit edin; zincir setinizi hazır bulundurun.")
-        directives.add("Çubuk Boğazı inişinde fren soğutma cebinde balataları havalandırın.")
+    } else if (d.contains("digor") || d.contains("kars") || d.contains("kagizman") || d.contains("sarikamis") || d.contains("erzurum") || d.contains("erzincan") || d.contains("agri") || d.contains("dogubayazit") || d.contains("van") || d.contains("ardahan") || d.contains("igdir")) {
+        safetyScore = 68
+        riskLevel = "Yüksek Risk - Kış/Rampa Alarmı"
+        riskColor = Color(0xFFDC2626)
+        summaryText = "$origin - $destination hattında Sakaltutan (Rakım 2160m), Kızıldağ (2190m) ve Kop Dağı geçitleri ile Digor vadisindeki sert iklim koşulları birincil önceliktir."
+
+        passes.add(
+            ComposePassItem(
+                name = "Sakaltutan Geçidi & Refahiye İnişi",
+                elevation = "Rakım: 2,160 m",
+                grade = "Maks. Eğim: %8.5 Sürekli Dik İniş ve Tırmanış",
+                escapeRamp = "Refahiye İnişinde Kaçış Rampası AKTİF",
+                riskType = "Ağır Tonajda Balata Tutuşması & Şiddetli Tipi/Buzlanma",
+                recommendation = "İniş başlamadan önce takviye vitese geçin. Retarderi 2-3. kademede tutun, ayak frenini sürekli basılı tutmayın.",
+                isCritical = true
+            )
+        )
+        passes.add(
+            ComposePassItem(
+                name = "Kızıldağ Geçidi (Sivas - Erzincan Sınırı)",
+                elevation = "Rakım: 2,190 m",
+                grade = "Maks. Eğim: %7.8 Tırmanma Şeridi",
+                escapeRamp = "Geniş Emniyet Cepleri ve Zincir İstasyonları",
+                riskType = "Gizli Buzlanma, Şiddetli Yan Rüzgar ve Makaslama",
+                recommendation = "Önünüzdeki tır ile takip mesafesini en az 120 metreye çıkarın."
+            )
+        )
+        passes.add(
+            ComposePassItem(
+                name = "Karakurt - Digor Vadi Geçişi (D080 / D070)",
+                elevation = "Rakım: 1,850 m - 2,050 m",
+                grade = "Maks. Eğim: %6.5",
+                escapeRamp = "Bölge Karayolları Bakımevi Mevkii",
+                riskType = "Açık Bozkır ve Vadide Ani Tipi, Aşırı Don Olayı",
+                recommendation = "Kış koşullarında çekici üzerinde çift kar zinciri ve çelik takoz bulundurmak zorunludur."
+            )
+        )
+        viaducts.add(
+            ComposeViaductItem(
+                name = "Erzurum - Pasinler & Horasan Kanyon Köprüleri",
+                specs = "Yükseklik: 52 m | Uzunluk: 1.4 km",
+                windRisk = "Doğu Anadolu Sert Vadi Fırtınası (70 km/h)",
+                dorseRisk = "Boş dorselerde yanal salınım ve savrulma riski",
+                recommendation = "Köprü girişinde direksiyon hakimiyetini sıkı tutun, hızınızı 65 km/s altına çekin."
+            )
+        )
+        weatherRisks.add(
+            ComposeWeatherRiskItem(
+                title = "Sakaltutan ve Kızıldağ'da Erken Don & Tipi",
+                severity = "Kritik",
+                description = "Yüksek rakımlı geçitlerde hava sıcaklığı sıfırın altına aniden düşerek gizli buzlanma oluşturur.",
+                icon = Icons.Default.AcUnit
+            )
+        )
+        directives.add("Sakaltutan ve Kop Dağı inişlerinde ayak freni yerine motor kompresyonu ve kademeli retarder kullanınız.")
+        directives.add("Kars / Digor varışına kadar akaryakıt filtrenizde donma önleyici katkı bulundurunuz.")
+    } else if (d.contains("gaziantep") || d.contains("sanliurfa") || d.contains("diyarbakir") || d.contains("mardin") || d.contains("osmaniye")) {
+        safetyScore = 78
+        riskLevel = "Orta Risk - Yoğun Koridor"
+        riskColor = Color(0xFFD97706)
+        summaryText = "$origin - $destination güzergahında Nurdağı Geçidi ve Güneydoğu otoyol koridorundaki yoğun ağır vasıta trafiği esastır."
+
+        passes.add(
+            ComposePassItem(
+                name = "Toroslar - Nurdağı Geçidi (O-52 Otoyolu)",
+                elevation = "Rakım: 1,150 m",
+                grade = "Maks. Eğim: %7 Tırmanış & İniş",
+                escapeRamp = "Bahçe Çıkışı Kaçış Rampası AKTİF",
+                riskType = "Yoğun Ağır Vasıta Konvoyu, Sis ve Hararet",
+                recommendation = "Tırmanışta harareti takip edin, inişte sağ şeritte kalarak takip mesafesini açın.",
+                isCritical = true
+            )
+        )
+        viaducts.add(
+            ComposeViaductItem(
+                name = "Kömürhan & Fırat Köprüsü Viyadüğü",
+                specs = "Yükseklik: 68 m | Uzunluk: 660 m",
+                windRisk = "Baraj Gölü Boğaz Rüzgarı (60 km/h)",
+                dorseRisk = "Dorse brandalarında şiddetli yanal gerilme",
+                recommendation = "Spanzet ve yük bağlama ekipmanlarını kontrol ediniz."
+            )
+        )
+        weatherRisks.add(
+            ComposeWeatherRiskItem(
+                title = "Yazın Aşırı Asfalt Sıcaklığı & Lastik Basıncı",
+                severity = "Uyarı",
+                description = "Güneydoğu koridorunda sıcak asfalt lastik patlama ve kaplama atma riskini artırır.",
+                icon = Icons.Default.LocalFireDepartment
+            )
+        )
+        directives.add("Nurdağı inişinde retarder kullanınız; Bahçe kaçış rampası konumunu hatırda tutunuz.")
+        directives.add("Mola yerlerinde lastik sıcaklığı ve bijon tork kontrollerini aksatmayınız.")
+    } else if (d.contains("samsun") || d.contains("trabzon") || d.contains("rize") || d.contains("artvin") || d.contains("giresun") || d.contains("ordu")) {
+        safetyScore = 73
+        riskLevel = "Yüksek Risk - Dağ & Sahil"
+        riskColor = Color(0xFFDC2626)
+        summaryText = "$origin - $destination hattında Zigana Tüneli rampaları ve Karadeniz sahil koridorundaki ani yağışlar belirleyicidir."
+
+        passes.add(
+            ComposePassItem(
+                name = "Yeni Zigana Tüneli ve İniş Rampaları",
+                elevation = "Rakım: 1,800 m -> 1,250 m",
+                grade = "Maks. Eğim: %7.5 Sürekli İniş",
+                escapeRamp = "Değirmendere Girişi Kaçış Cebi",
+                riskType = "Tünel Çıkışında Ani Sis, Balata Aşırı Isınması",
+                recommendation = "Tünel çıkışındaki ani hava değişimine karşı hızınızı düşürün, retarder devrede olsun.",
+                isCritical = true
+            )
+        )
+        viaducts.add(
+            ComposeViaductItem(
+                name = "Karadeniz Sahil Viyadükleri & Dalga Bariyerleri",
+                specs = "Yükseklik: 35 m | Sahil Şeridi",
+                windRisk = "Kuzey Fırtınası ve Deniz Dalga Serpintisi",
+                dorseRisk = "Islak asfaltta tır dorsesinde kayma riski",
+                recommendation = "Deniz rüzgarına karşı hızınızı sınırlandırın."
+            )
+        )
+        weatherRisks.add(
+            ComposeWeatherRiskItem(
+                title = "Karadeniz Ani Sağanak ve Su Birikintisi",
+                severity = "Kritik",
+                description = "Yoğun yağışta tekerleklerin yerle temasını kesen aquaplaning (suda kızaklama) tehlikesi yüksektir.",
+                icon = Icons.Default.Thunderstorm
+            )
+        )
+        directives.add("Zigana inişinde retarder kademesini yol durumuna göre kademeli artırın.")
+        directives.add("Karadeniz Sahil Yolu'nda ani su göllenmelerine karşı takip mesafesini 2 katına çıkarın.")
     } else {
         safetyScore = 91
         riskLevel = "Düşük Risk"
@@ -5337,13 +5512,13 @@ fun AdminDashboardDialog(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                                    Text("${ad.origin} ➔ ${ad.destination}", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                                     if (ad.isPinned) {
-                                                        Spacer(modifier = Modifier.width(4.dp))
                                                         Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(3.dp)) {
                                                             Text("SABİT", color = Color.White, fontSize = 8.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
                                                         }
+                                                        Spacer(modifier = Modifier.width(4.dp))
                                                     }
+                                                    Text(ad.author, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                                 }
                                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                                     FilledTonalButton(
