@@ -22,6 +22,36 @@ String normalizeTr(String input) {
       .trim();
 }
 
+/// Converts string to uppercase following strict Turkish rules:
+/// 'i' -> 'İ', 'ı' -> 'I', 'ğ' -> 'Ğ', 'ü' -> 'Ü', 'ş' -> 'Ş', 'ö' -> 'Ö', 'ç' -> 'Ç'
+String toTurkishUpper(String input) {
+  if (input.isEmpty) return '';
+  return input
+      .replaceAll('i', 'İ')
+      .replaceAll('ı', 'I')
+      .replaceAll('ğ', 'Ğ')
+      .replaceAll('ü', 'Ü')
+      .replaceAll('ş', 'Ş')
+      .replaceAll('ö', 'Ö')
+      .replaceAll('ç', 'Ç')
+      .toUpperCase();
+}
+
+/// Converts string to lowercase following strict Turkish rules:
+/// 'İ' -> 'i', 'I' -> 'ı', 'Ğ' -> 'ğ', 'Ü' -> 'ü', 'Ş' -> 'ş', 'Ö' -> 'ö', 'Ç' -> 'ç'
+String toTurkishLower(String input) {
+  if (input.isEmpty) return '';
+  return input
+      .replaceAll('İ', 'i')
+      .replaceAll('I', 'ı')
+      .replaceAll('Ğ', 'ğ')
+      .replaceAll('Ü', 'ü')
+      .replaceAll('Ş', 'ş')
+      .replaceAll('Ö', 'ö')
+      .replaceAll('Ç', 'ç')
+      .toLowerCase();
+}
+
 /// Checks if [source] contains [query] in a Turkish-aware manner.
 /// Supports both exact Turkish character matching and flexible ASCII transliteration
 /// so drivers can search using either Turkish characters (ç, ğ, ı, ö, ş, ü) or Latin equivalents.
@@ -30,6 +60,11 @@ bool containsTr(String source, String query) {
   final normQuery = normalizeTr(query);
   if (normQuery.isEmpty) return true;
   if (normSource.contains(normQuery)) return true;
+
+  // Check interchangeable i / ı representation (e.g. 'isparta' matches 'ısparta')
+  final trIQuery = normQuery.replaceAll('ı', 'i');
+  final trISource = normSource.replaceAll('ı', 'i');
+  if (trISource.contains(trIQuery)) return true;
 
   // Fallback: check transliterated text (e.g. 'isik' matches 'ışık', 'corlu' matches 'çorlu')
   final asciiSource = slugifyTopic(source).replaceAll('-', '');
@@ -98,12 +133,10 @@ String slugifyTopic(String input) {
   output = output.toLowerCase().trim();
   // Replace spaces and punctuation with hyphens
   output = output.replaceAll(RegExp(r'[^a-z0-9]'), '-');
-  // Collapse multiple hyphens
+  // Consolidate consecutive hyphens
   output = output.replaceAll(RegExp(r'-+'), '-');
-  // Trim leading and trailing hyphens
+  // Strip leading and trailing hyphens
   output = output.replaceAll(RegExp(r'^-+|-+$'), '');
 
-  if (output.isEmpty) return 'general';
-  if (output.length > 900) return output.substring(0, 900);
-  return output;
+  return output.isEmpty ? 'general' : output;
 }

@@ -67,16 +67,89 @@ class AdModel {
     };
   }
 
-  factory AdModel.fromMap(Map<String, dynamic> map, String docId) {
-    final created = map['createdAt'] is Timestamp
-        ? (map['createdAt'] as Timestamp).toDate()
-        : DateTime.now();
-    final expires = map['expiresAt'] is Timestamp
-        ? (map['expiresAt'] as Timestamp).toDate()
-        : created.add(const Duration(hours: 24));
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'userId': userId,
+      'authorName': authorName,
+      'authorPhone': authorPhone,
+      'companyName': companyName,
+      'authorPhotoUrl': authorPhotoUrl,
+      'isAuthorVerified': isAuthorVerified,
+      'content': content,
+      'origin': origin,
+      'destination': destination,
+      'isPinned': isPinned,
+      'isExpired': isExpired,
+      'isGiven': isGiven,
+      'isDemo': isDemo,
+      'reportCount': reportCount,
+      'createdAt': createdAt.toIso8601String(),
+      'expiresAt': expiresAt.toIso8601String(),
+    };
+  }
+
+  factory AdModel.fromJson(Map<String, dynamic> json) {
+    DateTime created = DateTime.now();
+    if (json['createdAt'] != null) {
+      if (json['createdAt'] is String) {
+        created = DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now();
+      } else if (json['createdAt'] is int) {
+        created = DateTime.fromMillisecondsSinceEpoch(json['createdAt'] as int);
+      }
+    }
+
+    DateTime expires = created.add(const Duration(hours: 24));
+    if (json['expiresAt'] != null) {
+      if (json['expiresAt'] is String) {
+        expires = DateTime.tryParse(json['expiresAt'] as String) ?? expires;
+      } else if (json['expiresAt'] is int) {
+        expires = DateTime.fromMillisecondsSinceEpoch(json['expiresAt'] as int);
+      }
+    }
 
     return AdModel(
-      id: docId,
+      id: json['id'] as String? ?? '',
+      userId: json['userId'] as String? ?? '',
+      authorName: json['authorName'] as String? ?? 'Nakliyeci',
+      authorPhone: json['authorPhone'] as String? ?? '',
+      companyName: json['companyName'] as String?,
+      authorPhotoUrl: json['authorPhotoUrl'] as String?,
+      isAuthorVerified: json['isAuthorVerified'] as bool? ?? false,
+      content: json['content'] as String? ?? '',
+      origin: json['origin'] as String? ?? 'Aksaray',
+      destination: json['destination'] as String? ?? 'Türkiye Geneli',
+      isPinned: json['isPinned'] as bool? ?? false,
+      isExpired: json['isExpired'] as bool? ?? false,
+      isGiven: json['isGiven'] as bool? ?? false,
+      isDemo: json['isDemo'] as bool? ?? false,
+      reportCount: json['reportCount'] as int? ?? 0,
+      createdAt: created,
+      expiresAt: expires,
+    );
+  }
+
+  factory AdModel.fromMap(Map<String, dynamic> map, String docId) {
+    DateTime created = DateTime.now();
+    if (map['createdAt'] is Timestamp) {
+      created = (map['createdAt'] as Timestamp).toDate();
+    } else if (map['createdAt'] is String) {
+      created = DateTime.tryParse(map['createdAt'] as String) ?? DateTime.now();
+    } else if (map['createdAt'] is int) {
+      created = DateTime.fromMillisecondsSinceEpoch(map['createdAt'] as int);
+    }
+
+    DateTime expires = created.add(const Duration(hours: 24));
+    if (map['expiresAt'] is Timestamp) {
+      expires = (map['expiresAt'] as Timestamp).toDate();
+    } else if (map['expiresAt'] is String) {
+      expires = DateTime.tryParse(map['expiresAt'] as String) ?? expires;
+    } else if (map['expiresAt'] is int) {
+      expires = DateTime.fromMillisecondsSinceEpoch(map['expiresAt'] as int);
+    }
+
+    return AdModel(
+      id: docId.isNotEmpty ? docId : (map['id'] as String? ?? ''),
       userId: map['userId'] as String? ?? '',
       authorName: map['authorName'] as String? ?? 'Nakliyeci',
       authorPhone: map['authorPhone'] as String? ?? '',

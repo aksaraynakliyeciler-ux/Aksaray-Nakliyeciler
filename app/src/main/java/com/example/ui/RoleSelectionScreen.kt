@@ -103,15 +103,6 @@ fun RoleSelectionScreen(
                 }
             }
 
-            Image(
-                painter = painterResource(id = R.drawable.ic_aksaray_logo),
-                contentDescription = "Aksaray Nakliyeciler Amblemi",
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
 
             // BAŞLIK: Aksaray Nakliyeciler
             Text(

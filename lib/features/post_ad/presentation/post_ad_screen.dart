@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/profanity_filter.dart';
+import '../../../core/utils/normalization_utils.dart';
 import '../../../core/utils/turkish_input_formatters.dart';
 import '../../monetization/services/ad_frequency_manager.dart';
 import '../../feed/services/firestore_ad_service.dart';
@@ -352,12 +353,20 @@ class _PostAdScreenState extends State<PostAdScreen> {
 
       String origin = 'Aksaray';
       String dest = 'Türkiye Geneli';
-      final lower = text.toLowerCase();
-      if (lower.contains('istanbul')) dest = 'İstanbul';
-      else if (lower.contains('ankara')) dest = 'Ankara';
-      else if (lower.contains('izmir')) dest = 'İzmir';
-      else if (lower.contains('konya')) dest = 'Konya';
-      else if (lower.contains('mersin') || lower.contains('adana')) dest = 'Mersin / Adana';
+      if (containsTr(text, 'istanbul')) dest = 'İstanbul';
+      else if (containsTr(text, 'ankara')) dest = 'Ankara';
+      else if (containsTr(text, 'izmir')) dest = 'İzmir';
+      else if (containsTr(text, 'konya')) dest = 'Konya';
+      else if (containsTr(text, 'mersin') || containsTr(text, 'adana')) dest = 'Mersin / Adana';
+      else if (containsTr(text, 'bursa')) dest = 'Bursa';
+      else if (containsTr(text, 'antalya')) dest = 'Antalya';
+      else if (containsTr(text, 'kayseri')) dest = 'Kayseri';
+      else if (containsTr(text, 'gaziantep')) dest = 'Gaziantep';
+      else if (containsTr(text, 'samsun')) dest = 'Samsun';
+      else if (containsTr(text, 'diyarbakir')) dest = 'Diyarbakır';
+      else if (containsTr(text, 'sanliurfa')) dest = 'Şanlıurfa';
+      else if (containsTr(text, 'erzurum')) dest = 'Erzurum';
+      else if (containsTr(text, 'trabzon')) dest = 'Trabzon';
 
       final ad = AdModel(
         id: '',

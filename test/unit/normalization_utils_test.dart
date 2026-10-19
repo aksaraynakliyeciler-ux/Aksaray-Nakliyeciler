@@ -55,4 +55,26 @@ void main() {
       expect(hash, 'fa75c24a51bf3625b7978f72b3bc64534ed8043ab50e3c8eb3e077c0ff460cc2');
     });
   });
+
+  group('Turkish Search Matching (containsTr)', () {
+    test('Matches both accented Turkish characters and Latin transliterations', () {
+      expect(containsTr('Şahin Usta Tamir', 'sahin'), isTrue);
+      expect(containsTr('Işık Fren Servisi', 'isik'), isTrue);
+      expect(containsTr('Ağaçören Taşımacılık', 'agacoren'), isTrue);
+      expect(containsTr('Çorlu Damper', 'corlu'), isTrue);
+      expect(containsTr('Eskil Nakliyat', 'Eskil'), isTrue);
+      expect(containsTr('İSTANBUL NAKLİYAT', 'istanbul'), isTrue);
+      expect(containsTr('IĞDIR TRANSİT', 'iğdır'), isTrue);
+    });
+  });
+
+  group('Turkish Case Conversions (toTurkishUpper, toTurkishLower)', () {
+    test('Correctly handles Turkish dotted and dotless I', () {
+      expect(toTurkishUpper('istanbul'), 'İSTANBUL');
+      expect(toTurkishUpper('isik'), 'İŞİK'.substring(0, 1) + 'SİK'); // 'i' -> 'İ'
+      expect(toTurkishUpper('ışık'), 'IŞIK');
+      expect(toTurkishLower('İSTANBUL'), 'istanbul');
+      expect(toTurkishLower('IŞIK'), 'ışık');
+    });
+  });
 }

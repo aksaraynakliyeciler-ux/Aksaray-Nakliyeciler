@@ -277,28 +277,34 @@ object GoogleMapsRouteService {
                 d.contains("osmaniye") -> 340
                 d.contains("gaziantep") || d.contains("baspinar") || d.contains("başpınar") || d.contains("nizip") -> 472
                 d.contains("sanliurfa") || d.contains("şanlıurfa") || d.contains("siverek") || d.contains("viransehir") -> 615
-                d.contains("diyarbakir") || d.contains("diyarbakır") || d.contains("bismil") -> 795
-                d.contains("mardin") || d.contains("kiziltepe") || d.contains("kızıltepe") || d.contains("nusaybin") -> 798
-                d.contains("batman") -> 890
-                d.contains("siirt") -> 920
-                d.contains("sirnak") || d.contains("şırnak") || d.contains("cizre") || d.contains("silopi") || d.contains("habur") -> 995
+                d.contains("diyarbakir") || d.contains("diyarbakır") || d.contains("bismil") -> 815
+                d.contains("mardin") || d.contains("kiziltepe") || d.contains("kızıltepe") || d.contains("nusaybin") -> 820
+                d.contains("batman") -> 910
+                d.contains("siirt") -> 945
+                d.contains("sirnak") || d.contains("şırnak") || d.contains("cizre") || d.contains("silopi") || d.contains("habur") -> 1035
                 d.contains("kilis") -> 445
                 d.contains("adiyaman") || d.contains("adıyaman") || d.contains("kahta") -> 580
                 d.contains("kahramanmaras") || d.contains("kahramanmaraş") || d.contains("turkoglu") || d.contains("türkoğlu") -> 410
                 d.contains("malatya") -> 485
                 d.contains("elazig") || d.contains("elazığ") -> 585
-                d.contains("erzurum") -> 720
-                d.contains("erzincan") -> 540
-                d.contains("van") -> 995
-                d.contains("agri") || d.contains("ağrı") || d.contains("dogubayazit") || d.contains("doğubayazıt") -> 895
-                d.contains("kars") -> 925
-                d.contains("igdir") || d.contains("iğdır") -> 1040
-                d.contains("ardahan") -> 940
-                d.contains("mus") || d.contains("muş") -> 840
-                d.contains("bitlis") || d.contains("tatvan") -> 910
-                d.contains("bingol") || d.contains("bingöl") -> 710
-                d.contains("tunceli") -> 680
-                d.contains("hakkari") || d.contains("yuksekova") || d.contains("yüksekova") -> 1140
+                d.contains("erzurum") -> 755
+                d.contains("erzincan") -> 565
+                d.contains("van") -> 1045
+                d.contains("dogubayazit") || d.contains("doğubayazıt") -> 1010
+                d.contains("agri") || d.contains("ağrı") -> 925
+                d.contains("digor") -> 1015
+                d.contains("kagizman") || d.contains("kağızman") -> 980
+                d.contains("sarikamis") || d.contains("sarıkamış") -> 915
+                d.contains("kars") -> 965
+                d.contains("igdir") || d.contains("iğdır") -> 1065
+                d.contains("ardahan") -> 985
+                d.contains("mus") || d.contains("muş") -> 865
+                d.contains("tatvan") -> 945
+                d.contains("bitlis") -> 925
+                d.contains("bingol") || d.contains("bingöl") -> 725
+                d.contains("tunceli") -> 685
+                d.contains("yuksekova") || d.contains("yüksekova") -> 1195
+                d.contains("hakkari") -> 1170
                 d.contains("samsun") || d.contains("bafra") || d.contains("carsamba") || d.contains("çarşamba") -> 518
                 d.contains("trabzon") || d.contains("arsin") || d.contains("akcaabat") || d.contains("akçaabat") -> 792
                 d.contains("ordu") || d.contains("unye") || d.contains("ünye") || d.contains("fatsa") -> 635
@@ -539,7 +545,38 @@ object GoogleMapsRouteService {
             "karabuk" to Pair(41.20, 32.62),
             "kilis" to Pair(36.71, 37.11),
             "osmaniye" to Pair(37.07, 36.24),
-            "duzce" to Pair(40.84, 31.16)
+            "duzce" to Pair(40.84, 31.16),
+            // Kritik İlçeler ve Lojistik Merkezleri
+            "digor" to Pair(40.37, 43.41),
+            "kagizman" to Pair(40.14, 43.12),
+            "sarikamis" to Pair(40.33, 42.59),
+            "dogubayazit" to Pair(39.55, 44.08),
+            "yuksekova" to Pair(37.57, 44.28),
+            "cizre" to Pair(37.33, 42.19),
+            "silopi" to Pair(37.29, 42.47),
+            "tatvan" to Pair(38.50, 42.28),
+            "ercis" to Pair(39.03, 43.36),
+            "eskil" to Pair(38.58, 33.41),
+            "sultanhani" to Pair(38.25, 33.54),
+            "ortakoy" to Pair(38.74, 34.04),
+            "gulagac" to Pair(38.40, 34.35),
+            "guzelyurt" to Pair(38.28, 34.37),
+            "agacoren" to Pair(38.87, 33.91),
+            "gebze" to Pair(40.80, 29.43),
+            "corlu" to Pair(41.16, 27.80),
+            "inegol" to Pair(40.08, 29.51),
+            "fatsa" to Pair(41.03, 37.50),
+            "unye" to Pair(41.13, 37.28),
+            "hopa" to Pair(41.39, 41.42),
+            "sarp" to Pair(41.52, 41.55),
+            "tosya" to Pair(41.02, 34.04),
+            "merzifon" to Pair(40.87, 35.46),
+            "turhal" to Pair(40.39, 36.09),
+            "erbaa" to Pair(40.69, 36.57),
+            "bismil" to Pair(37.84, 40.67),
+            "kiziltepe" to Pair(37.19, 40.58),
+            "nusaybin" to Pair(37.07, 41.21),
+            "siverek" to Pair(37.75, 39.31)
         )
 
         var c1 = cityCoords["aksaray"]!!
@@ -571,7 +608,57 @@ object GoogleMapsRouteService {
         val earthRadiusKm = 6371.0
         val crowFlight = earthRadiusKm * c
 
-        // KGM karayolu topoğrafya kıvrım katsayısı: 1.28x
-        return (crowFlight * 1.28).roundToInt().coerceAtLeast(35)
+        // KGM Karayolu ve topoğrafya dinamik kıvrım katsayısı:
+        val multiplier = calculateHighwayMultiplier(crowFlight, originStr, destStr)
+        return (crowFlight * multiplier).roundToInt().coerceAtLeast(35)
+    }
+
+    /**
+     * Mesafeye ve coğrafi vadi/dağ geçitlerine göre kalibre edilmiş dinamik karayolu katsayısı çarpanı.
+     */
+    private fun calculateHighwayMultiplier(crowFlightKm: Double, origin: String, destination: String): Double {
+        var baseMultiplier = when {
+            crowFlightKm < 150.0 -> 1.25
+            crowFlightKm < 350.0 -> 1.28
+            crowFlightKm < 600.0 -> 1.32
+            crowFlightKm < 850.0 -> 1.35
+            else -> 1.38
+        }
+
+        val text = "$origin $destination".lowercase()
+        val hasMountainousCorridor = text.contains("kars") ||
+                text.contains("digor") ||
+                text.contains("kagizman") ||
+                text.contains("kağızman") ||
+                text.contains("sarikamis") ||
+                text.contains("sarıkamış") ||
+                text.contains("ardahan") ||
+                text.contains("igdir") ||
+                text.contains("iğdır") ||
+                text.contains("agri") ||
+                text.contains("ağrı") ||
+                text.contains("dogubayazit") ||
+                text.contains("doğubayazıt") ||
+                text.contains("van") ||
+                text.contains("hakkari") ||
+                text.contains("yuksekova") ||
+                text.contains("yüksekova") ||
+                text.contains("artvin") ||
+                text.contains("hopa") ||
+                text.contains("sarp") ||
+                text.contains("rize") ||
+                text.contains("trabzon") ||
+                text.contains("erzurum") ||
+                text.contains("gumushane") ||
+                text.contains("gümüşhane") ||
+                text.contains("bayburt") ||
+                text.contains("bitlis") ||
+                text.contains("tatvan")
+
+        if (hasMountainousCorridor && crowFlightKm > 350.0) {
+            baseMultiplier += 0.025
+        }
+
+        return baseMultiplier
     }
 }

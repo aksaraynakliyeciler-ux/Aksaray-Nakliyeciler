@@ -265,22 +265,7 @@ fun MainAppNavHost(
     }
 
     var adList by remember {
-        mutableStateOf(
-            listOf(
-                AdItem(
-                    id = "pinned_mgmt",
-                    author = "YÖNETİM DUYURUSU",
-                    company = null,
-                    phone = "",
-                    origin = "Aksaray",
-                    destination = "Tüm Türkiye",
-                    content = "DİKKAT: Platformumuz nakliyeci ve şoförlerin doğrudan temas kurması içindir. Komisyoncu ve dolandırıcılara karşı teyitsiz kapora veya ödeme yapmayınız.",
-                    isPinned = true,
-                    isVerified = true,
-                    timeAgo = "Sistem Duyurusu"
-                )
-            )
-        )
+        mutableStateOf(emptyList<AdItem>())
     }
 
     Scaffold(

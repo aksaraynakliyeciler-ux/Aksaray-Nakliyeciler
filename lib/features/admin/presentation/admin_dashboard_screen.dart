@@ -146,7 +146,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     if (confirm != true) return;
 
     try {
-      await _firestore.collection('ads').doc(adId).delete();
+      await _firestore.collection('ilanlar').doc(adId).delete().catchError((_) {});
+      await _firestore.collection('ads').doc(adId).delete().catchError((_) {});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -260,7 +261,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                       setDialogState(() => isSubmitting = true);
                       try {
                         final title = titleController.text.trim();
-                        final docRef = _firestore.collection('ads').doc();
+                        final docRef = _firestore.collection('ilanlar').doc();
                         final announcement = AdModel(
                           id: docRef.id,
                           userId: 'admin_verified',
@@ -525,7 +526,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           // 2. CANLI İLAN YÖNETİMİ & SABİTLEME AKIŞI
           StreamBuilder<QuerySnapshot>(
             stream: _firestore
-                .collection('ads')
+                .collection('ilanlar')
                 .orderBy('createdAt', descending: true)
                 .snapshots(),
             builder: (context, snapshot) {

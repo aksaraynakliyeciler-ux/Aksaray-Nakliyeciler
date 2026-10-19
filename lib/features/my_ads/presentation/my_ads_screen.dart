@@ -129,8 +129,8 @@ class _MyAdsScreenState extends State<MyAdsScreen> {
                           const Icon(Icons.inbox_outlined, size: 54, color: Colors.grey),
                           const SizedBox(height: 12),
                           const Text(
-                            'Henüz yayınladığınız bir yük ilanı bulunmuyor.',
-                            style: TextStyle(fontSize: 14, color: Colors.grey),
+                            'Henüz paylaştığınız bir ilan bulunmuyor',
+                            style: TextStyle(fontSize: 15, color: Colors.grey, fontWeight: FontWeight.w600),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 16),

@@ -136,7 +136,7 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
           builder: (context, snapshot) {
             final allAds = snapshot.data ?? [];
             final isLoading = snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData;
-            final hasError = snapshot.hasError;
+            final hasError = snapshot.hasError && allAds.isEmpty;
 
             // Filter list using containsTr for Turkish insensitive match
             final filteredAds = allAds.where((ad) {
@@ -321,9 +321,11 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
                     children: [
                       const Icon(Icons.inbox_outlined, size: 54, color: Colors.grey),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Kriterlere uygun aktif yük ilanı bulunamadı.',
-                        style: TextStyle(color: Colors.grey, fontSize: 14.5, fontWeight: FontWeight.w500),
+                      Text(
+                        allAds.isEmpty
+                            ? 'Henüz ilan bulunmuyor'
+                            : 'Kriterlere uygun aktif yük ilanı bulunamadı.',
+                        style: const TextStyle(color: Colors.grey, fontSize: 15, fontWeight: FontWeight.w600),
                         textAlign: TextAlign.center,
                       ),
                       if (searchQuery.isNotEmpty || selectedFilter != 'Tümü') ...[

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -87,6 +88,16 @@ class _AksarayNakliyecilerAppState extends State<AksarayNakliyecilerApp> {
     return MaterialApp(
       title: 'Aksaray Nakliyeciler',
       debugShowCheckedModeBanner: false,
+      locale: const Locale('tr', 'TR'),
+      supportedLocales: const [
+        Locale('tr', 'TR'),
+        Locale('en', 'US'),
+      ],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       themeMode: _isDarkTheme ? ThemeMode.dark : ThemeMode.light,
       theme: ThemeData(
         useMaterial3: true,
@@ -182,16 +193,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           children: [
             Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: Image.asset(
-                    'assets/images/ic_aksaray_logo.png',
-                    width: 24,
-                    height: 24,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => const Icon(Icons.local_shipping, size: 20, color: Colors.white),
-                  ),
-                ),
+                const Icon(Icons.local_shipping, size: 22, color: Colors.white),
                 const SizedBox(width: 8),
                 const Text(
                   'Aksaray Nakliyeciler',

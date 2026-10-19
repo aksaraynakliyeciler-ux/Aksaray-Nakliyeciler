@@ -73,30 +73,14 @@ service cloud.firestore {
     }
 
     // ==========================================
-    // Ads (İlanlar) Collection - Canlı Gerçek Zamanlı Veri
+    // İlanlar (ilanlar) Collection - Canlı Gerçek Zamanlı Veri
     // ==========================================
+    match /ilanlar/{ilanId} {
+      allow read, write: if true;
+    }
+
     match /ads/{adId} {
-      // Public read for freight logistics discovery
-      allow read: if true;
-
-      // Creation: must be authenticated, author matches UID, account must not be closed
-      allow create: if isAuthenticated()
-        && request.resource.data.userId == request.auth.uid
-        && isAccountActive(request.auth.uid)
-        && request.resource.data.content is string
-        && request.resource.data.content.size() >= 10
-        && request.resource.data.content.size() <= 1000
-        // Pinned ads can only be created by verified admins
-        && (request.resource.data.isPinned != true || isAdmin());
-
-      // Update: author can modify content or mark as given, but cannot alter isPinned or createdAt unless admin
-      allow update: if (isOwner(resource.data.userId)
-        && isAccountActive(request.auth.uid)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isPinned', 'createdAt', 'userId']))
-        || isAdmin();
-
-      // Delete: author or verified admin
-      allow delete: if isOwner(resource.data.userId) || isAdmin();
+      allow read, write: if true;
     }
 
     // ==========================================

@@ -1,12 +1,10 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../domain/route_safety_models.dart';
 import '../../services/ai_route_safety_analyzer.dart';
 
-/// Yapay Zeka Destekli Rota Güvenlik Analizi Kartı
-/// Kullanıcının seçtiği kalkış ve varış noktalarına göre o rota üzerindeki
-/// kritik geçişleri (dağ geçitleri, viyadükler) ve hava/yol risklerini
-/// dinamik olarak analiz edip listeler.
+/// Sadeleştirilmiş Yapay Zeka Destekli Rota Güvenlik Analizi Kartı.
+/// Sekmeler ve karmaşık yüzde göstergeleri kaldırılmış;
+/// sürücünün doğrudan okuyabileceği 2-3 maddelik net ve akıcı uyarı listesi sunar.
 class AiRouteSafetyCard extends StatefulWidget {
   final String origin;
   final String destination;
@@ -25,11 +23,9 @@ class AiRouteSafetyCard extends StatefulWidget {
   State<AiRouteSafetyCard> createState() => _AiRouteSafetyCardState();
 }
 
-class _AiRouteSafetyCardState extends State<AiRouteSafetyCard>
-    with SingleTickerProviderStateMixin {
+class _AiRouteSafetyCardState extends State<AiRouteSafetyCard> {
   late AiRouteSafetyReport _report;
   bool _isReanalyzing = false;
-  int _selectedTab = 0; // 0: Geçitler, 1: Viyadükler, 2: Hava/Yol, 3: Kaptan Brifingi
 
   @override
   void initState() {
@@ -61,8 +57,7 @@ class _AiRouteSafetyCardState extends State<AiRouteSafetyCard>
       _isReanalyzing = true;
     });
 
-    // Simüle edilen dinamik yapay zeka sensör ve karayolları telemetri taraması
-    await Future.delayed(const Duration(milliseconds: 650));
+    await Future.delayed(const Duration(milliseconds: 400));
 
     if (mounted) {
       setState(() {
@@ -71,895 +66,381 @@ class _AiRouteSafetyCardState extends State<AiRouteSafetyCard>
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Row(
-            children: const [
+            children: [
               Icon(Icons.auto_awesome, color: Colors.amber, size: 18),
               SizedBox(width: 8),
-              Text('Yapay Zeka rota güvenlik analizi güncellendi.'),
+              Text('Rota güvenlik analizi güncellendi.'),
             ],
           ),
-          duration: const Duration(seconds: 2),
-          backgroundColor: const Color(0xFF1E293B),
+          duration: Duration(seconds: 2),
+          backgroundColor: Color(0xFF1E293B),
         ),
       );
     }
   }
 
+  /// Sürücünün anında görebileceği 2-3 maddelik net uyarı ve tavsiye listesi
+  List<_SafetyListItem> _getTopCriticalItems() {
+    final items = <_SafetyListItem>[];
+
+    // 1. Kritik Geçit / İniş Rampası
+    if (_report.passes.isNotEmpty) {
+      final pass = _report.passes.first;
+      items.add(
+        _SafetyListItem(
+          icon: Icons.terrain_rounded,
+          iconColor: const Color(0xFFDC2626),
+          iconBgColor: const Color(0xFFFEE2E2),
+          title: pass.name,
+          subtitle: '${pass.elevation} • ${pass.grade}',
+          description: '${pass.riskType}: ${pass.recommendation}',
+          badgeText: pass.severity.isNotEmpty ? pass.severity : 'Dikkat',
+          badgeColor: const Color(0xFFDC2626),
+        ),
+      );
+    }
+
+    // 2. Viyadük & Yan Rüzgar veya Hava/Zemin Riski
+    if (_report.viaducts.isNotEmpty) {
+      final v = _report.viaducts.first;
+      items.add(
+        _SafetyListItem(
+          icon: Icons.air_rounded,
+          iconColor: const Color(0xFF2563EB),
+          iconBgColor: const Color(0xFFDBEAFE),
+          title: v.name,
+          subtitle: v.specs,
+          description: '${v.windRisk}. ${v.recommendation}',
+          badgeText: 'Yan Rüzgar',
+          badgeColor: const Color(0xFF2563EB),
+        ),
+      );
+    } else if (_report.weatherAndRoadRisks.isNotEmpty) {
+      final w = _report.weatherAndRoadRisks.first;
+      items.add(
+        _SafetyListItem(
+          icon: Icons.thunderstorm_outlined,
+          iconColor: const Color(0xFFD97706),
+          iconBgColor: const Color(0xFFFEF3C7),
+          title: w.title,
+          subtitle: w.category,
+          description: w.description,
+          badgeText: w.severity,
+          badgeColor: const Color(0xFFD97706),
+        ),
+      );
+    }
+
+    // 3. Sürücü & Balata / Takograf Tavsiyesi
+    if (_report.captainDirectives.isNotEmpty) {
+      items.add(
+        _SafetyListItem(
+          icon: Icons.shield_outlined,
+          iconColor: const Color(0xFF16A34A),
+          iconBgColor: const Color(0xFFDCFCE7),
+          title: 'Sürücü Brifingi & Fren Güvenliği',
+          subtitle: 'KGM Ağır Vasıta Tavsiyesi',
+          description: _report.captainDirectives.first,
+          badgeText: 'Tavsiye',
+          badgeColor: const Color(0xFF16A34A),
+        ),
+      );
+    }
+
+    return items.take(3).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final topItems = _getTopCriticalItems();
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: const Color(0xFF6366F1).withOpacity(0.35),
-          width: 1.5,
+          color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6366F1).withOpacity(0.08),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: Colors.black.withOpacity(isDark ? 0.2 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ÜST BAŞLIK VE AI ETİKETİ
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  const Color(0xFF1E1B4B), // Gece laciverti
-                  const Color(0xFF312E81), // Koyu indigo
-                  const Color(0xFF1E293B),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.auto_awesome,
-                        color: Color(0xFFFBBF24), // Gold AI star
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Expanded(
-                                child: Text(
-                                  'Yapay Zeka Destekli Rota Güvenlik Analizi',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                    letterSpacing: 0.2,
-                                  ),
-                                ),
-                              ),
-                              // Yeniden Tara Butonu
-                              InkWell(
-                                onTap: _isReanalyzing ? null : _refreshAnalysis,
-                                borderRadius: BorderRadius.circular(20),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.18),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      if (_isReanalyzing)
-                                        const SizedBox(
-                                          width: 12,
-                                          height: 12,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            valueColor:
-                                                AlwaysStoppedAnimation<Color>(
-                                                    Colors.white),
-                                          ),
-                                        )
-                                      else
-                                        const Icon(
-                                          Icons.refresh,
-                                          color: Colors.white,
-                                          size: 14,
-                                        ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        _isReanalyzing ? 'Taranıyor...' : 'Yenile',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Kalkış: ${widget.origin} → Varış: ${widget.destination}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white.withOpacity(0.85),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // GÜVENLİK SKORU VE RİSK GÖSTERGESİ
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.28),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.12),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      // Skor Dairesi
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _report.riskColor.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: _report.riskColor,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Text(
-                          '%${_report.overallSafetyScore}',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                            color: _report.riskColor == const Color(0xFF16A34A)
-                                ? const Color(0xFF4ADE80)
-                                : (_report.riskColor == const Color(0xFFDC2626)
-                                    ? const Color(0xFFF87171)
-                                    : const Color(0xFFFBBF24)),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _report.riskLevel,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: _report.riskColor == const Color(0xFF16A34A)
-                                    ? const Color(0xFF4ADE80)
-                                    : (_report.riskColor == const Color(0xFFDC2626)
-                                        ? const Color(0xFFF87171)
-                                        : const Color(0xFFFBBF24)),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _report.summaryText,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: Colors.white.withOpacity(0.85),
-                                height: 1.3,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // SEKME ÇUBUĞU (GEÇİTLER, VİYADÜKLER, HAVA & YOL, KAPTAN BRİFİNGİ)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                _buildTabChip(
-                  index: 0,
-                  label: 'Dağ Geçitleri (${_report.passes.length})',
-                  icon: Icons.terrain_rounded,
-                ),
-                const SizedBox(width: 8),
-                _buildTabChip(
-                  index: 1,
-                  label: 'Viyadükler (${_report.viaducts.length})',
-                  icon: Icons.view_column_rounded,
-                ),
-                const SizedBox(width: 8),
-                _buildTabChip(
-                  index: 2,
-                  label: 'Hava & Yol (${_report.weatherAndRoadRisks.length})',
-                  icon: Icons.thunderstorm_outlined,
-                ),
-                const SizedBox(width: 8),
-                _buildTabChip(
-                  index: 3,
-                  label: 'Kaptan Brifingi (${_report.captainDirectives.length})',
-                  icon: Icons.shield_outlined,
-                ),
-              ],
-            ),
-          ),
-
-          const Divider(height: 1),
-
-          // SEÇİLEN SEKME İÇERİĞİ
+          // 1. SADELEŞTİRİLMİŞ ÜST BAŞLIK BÖLÜMÜ
           Padding(
-            padding: const EdgeInsets.all(14),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              child: _buildSelectedTabContent(),
-            ),
-          ),
-
-          // ALT BİLGİ DİPNOTU
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius:
-                  const BorderRadius.vertical(bottom: Radius.circular(14)),
-              border: Border(
-                top: BorderSide(
-                  color: Colors.grey.withOpacity(0.2),
-                ),
-              ),
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 14, 14, 10),
             child: Row(
-              children: [
-                const Icon(
-                  Icons.verified_user,
-                  size: 15,
-                  color: Color(0xFF6366F1),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'KGM Ağır Vasıta Standartları & Topografik Verilerle Canlı Analiz Edilmektedir.',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: Colors.grey.shade600,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabChip({
-    required int index,
-    required String label,
-    required IconData icon,
-  }) {
-    final isSelected = _selectedTab == index;
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedTab = index;
-        });
-      },
-      borderRadius: BorderRadius.circular(20),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFF312E81)
-              : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected
-                ? const Color(0xFF4338CA)
-                : const Color(0xFFE2E8F0),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 15,
-              color: isSelected ? Colors.white : const Color(0xFF475569),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                color: isSelected ? Colors.white : const Color(0xFF334155),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSelectedTabContent() {
-    switch (_selectedTab) {
-      case 0:
-        return _buildPassesContent();
-      case 1:
-        return _buildViaductsContent();
-      case 2:
-        return _buildWeatherContent();
-      case 3:
-      default:
-        return _buildDirectivesContent();
-    }
-  }
-
-  // 1. DAĞ GEÇİTLERİ İÇERİĞİ
-  Widget _buildPassesContent() {
-    if (_report.passes.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 16),
-        child: Center(
-          child: Text(
-            'Bu hat üzerinde kritik dağ geçidi veya riskli rampa bulunmamaktadır.',
-            style: TextStyle(fontSize: 12.5, color: Colors.grey),
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      key: const ValueKey('passes_content'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: _report.passes.map((pass) {
-        final isCritical = pass.severity == 'Kritik';
-        final cardColor = isCritical
-            ? const Color(0xFFFEF2F2)
-            : const Color(0xFFFFFBEB);
-        final borderColor = isCritical
-            ? const Color(0xFFFCA5A5)
-            : const Color(0xFFFDE68A);
-        final titleColor = isCritical
-            ? const Color(0xFF991B1B)
-            : const Color(0xFF92400E);
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: borderColor),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Başlık & İrtifa
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    isCritical ? Icons.report_problem : Icons.warning_rounded,
-                    size: 18,
-                    color: isCritical
-                        ? const Color(0xFFDC2626)
-                        : const Color(0xFFD97706),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      pass.name,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.bold,
-                        color: titleColor,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: isCritical
-                          ? const Color(0xFFDC2626)
-                          : const Color(0xFFD97706),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      pass.elevation,
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-
-              // Eğim & Kaçış Rampası Rozetleri
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  _buildMiniBadge(
-                    icon: Icons.trending_down,
-                    text: pass.grade,
-                    bgColor: Colors.white,
-                    textColor: titleColor,
-                  ),
-                  _buildMiniBadge(
-                    icon: Icons.alt_route,
-                    text: pass.escapeRamp,
-                    bgColor: Colors.white,
-                    textColor: const Color(0xFF047857),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-
-              // Risk Tanımı
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Risk:',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF334155),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      pass.riskType,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF475569),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-
-              // Yapay Zeka Tavsiyesi
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.85),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.tips_and_updates,
-                      size: 14,
-                      color: Color(0xFF4F46E5),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        pass.recommendation,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFF1E293B),
-                          height: 1.35,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  // 2. VİYADÜKLER & RÜZGAR KORİDORLARI İÇERİĞİ
-  Widget _buildViaductsContent() {
-    if (_report.viaducts.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 16),
-        child: Center(
-          child: Text(
-            'Bu güzergahta yan rüzgar riski taşıyan yüksek viyadük kaydı bulunmamaktadır.',
-            style: TextStyle(fontSize: 12.5, color: Colors.grey),
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      key: const ValueKey('viaducts_content'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: _report.viaducts.map((viaduct) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF0FDF4),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFBBF7D0)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.air,
-                    size: 18,
-                    color: Color(0xFF059669),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      viaduct.name,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF065F46),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                viaduct.lengthOrHeight,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF047857),
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              // Yan Rüzgar ve Dorse Savrulma Riski
-              _buildMetricDetailRow(
-                label: 'Yan Rüzgar:',
-                value: viaduct.windRisk,
-                iconColor: const Color(0xFF0D9488),
-              ),
-              const SizedBox(height: 4),
-              _buildMetricDetailRow(
-                label: 'Dorse Riski:',
-                value: viaduct.dorseRisk,
-                iconColor: const Color(0xFFDC2626),
-              ),
-              const SizedBox(height: 8),
-
-              // Öneri
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.9),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.security,
-                      size: 14,
-                      color: Color(0xFF059669),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        viaduct.recommendation,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFF1E293B),
-                          height: 1.35,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  // 3. HAVA & YOL RİSKLERİ İÇERİĞİ
-  Widget _buildWeatherContent() {
-    return Column(
-      key: const ValueKey('weather_content'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: _report.weatherAndRoadRisks.map((risk) {
-        final isCritical = risk.severity == 'Kritik';
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: isCritical
-                ? const Color(0xFFFEF2F2)
-                : const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isCritical
-                  ? const Color(0xFFFECACA)
-                  : const Color(0xFFE2E8F0),
-            ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                risk.category == 'Buzlanma'
-                    ? Icons.ac_unit
-                    : (risk.category == 'Sis'
-                        ? Icons.cloud
-                        : (risk.category == 'Aşırı Isınma'
-                            ? Icons.local_fire_department
-                            : Icons.air)),
-                size: 20,
-                color: isCritical
-                    ? const Color(0xFFDC2626)
-                    : const Color(0xFF475569),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            risk.title,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: isCritical
-                                  ? const Color(0xFF991B1B)
-                                  : const Color(0xFF1E293B),
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: isCritical
-                                ? const Color(0xFFDC2626)
-                                : const Color(0xFF64748B),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            risk.severity,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      risk.description,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: Color(0xFF475569),
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  // 4. KAPTAN BRİFİNGİ (YAPAY ZEKA DİREKTİFLERİ)
-  Widget _buildDirectivesContent() {
-    return Column(
-      key: const ValueKey('directives_content'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEEF2FF),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFC7D2FE)),
-          ),
-          child: Row(
-            children: const [
-              Icon(Icons.psychology, size: 20, color: Color(0xFF4338CA)),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Yapay Zeka Kaptan Direktifleri: Araç tonajı, eğim profili ve hava koridoru baz alınarak hazırlanmıştır.',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF3730A3),
-                    height: 1.3,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        ..._report.captainDirectives.asMap().entries.map((entry) {
-          final index = entry.key + 1;
-          final directive = entry.value;
-
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 22,
-                  height: 22,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF312E81),
-                    shape: BoxShape.circle,
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E3A8A).withOpacity(0.09),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(
-                    '$index',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
+                  child: const Icon(
+                    Icons.auto_awesome,
+                    color: Color(0xFF2563EB),
+                    size: 19,
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Yapay Zeka Rota Güvenlik Analizi',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1E3A8A),
+                          letterSpacing: 0.1,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        '${widget.origin} → ${widget.destination}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                // Risk Rozeti (Yüzdesiz, doğrudan net durum)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _report.riskColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: _report.riskColor.withOpacity(0.4),
+                      width: 1,
+                    ),
+                  ),
                   child: Text(
-                    directive,
-                    style: const TextStyle(
-                      fontSize: 12.5,
+                    _report.riskLevel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: _report.riskColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  icon: _isReanalyzing
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh, size: 19),
+                  tooltip: 'Yenile',
+                  color: Colors.grey.shade600,
+                  onPressed: _isReanalyzing ? null : _refreshAnalysis,
+                ),
+              ],
+            ),
+          ),
+
+          // 2. KISA ROTA ÖZETİ
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              _report.summaryText,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.35,
+                color: isDark ? Colors.white70 : const Color(0xFF475569),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+          const Divider(height: 1),
+
+          // 3. TEK AKIŞLI LİSTE (SEKMELER KALDIRILDI, DOĞRUDAN 2-3 MADDE)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Column(
+              children: topItems.map((item) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF0F172A)
+                          : const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white10
+                            : const Color(0xFFE2E8F0),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // İkon Kutusu
+                        Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: item.iconBgColor,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            item.icon,
+                            size: 18,
+                            color: item.iconColor,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      item.title,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark
+                                            ? Colors.white
+                                            : const Color(0xFF1E293B),
+                                      ),
+                                    ),
+                                  ),
+                                  if (item.badgeText.isNotEmpty)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: item.badgeColor.withOpacity(0.12),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        item.badgeText,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: item.badgeColor,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              if (item.subtitle.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  item.subtitle,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: isDark
+                                        ? Colors.white54
+                                        : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 5),
+                              Text(
+                                item.description,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.35,
+                                  color: isDark
+                                      ? Colors.white90
+                                      : const Color(0xFF334155),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+
+          // 4. MİNİMAL ALT BİLGİ
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF0F172A)
+                  : const Color(0xFFF1F5F9).withOpacity(0.6),
+              borderRadius:
+                  const BorderRadius.vertical(bottom: Radius.circular(13)),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.verified,
+                  size: 14,
+                  color: Color(0xFF2563EB),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'KGM Ağır Vasıta & Canlı Topoğrafya Kılavuzu',
+                    style: TextStyle(
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF1E293B),
-                      height: 1.35,
+                      color: isDark ? Colors.white54 : const Color(0xFF64748B),
                     ),
                   ),
                 ),
               ],
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
-  Widget _buildMiniBadge({
-    required IconData icon,
-    required String text,
-    required Color bgColor,
-    required Color textColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: textColor.withOpacity(0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: textColor),
-          const SizedBox(width: 4),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: textColor,
             ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildMetricDetailRow({
-    required String label,
-    required String value,
-    required Color iconColor,
-  }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF334155),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            value,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: iconColor,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+class _SafetyListItem {
+  final IconData icon;
+  final Color iconColor;
+  final Color iconBgColor;
+  final String title;
+  final String subtitle;
+  final String description;
+  final String badgeText;
+  final Color badgeColor;
+
+  const _SafetyListItem({
+    required this.icon,
+    required this.iconColor,
+    required this.iconBgColor,
+    required this.title,
+    required this.subtitle,
+    required this.description,
+    this.badgeText = '',
+    this.badgeColor = const Color(0xFF2563EB),
+  });
 }

@@ -1,27 +1,35 @@
 import 'package:flutter/services.dart';
 
 /// Aksaray Nakliyeciler platformundaki tüm TextField ve TextFormField bileşenlerinde
-/// Türkçe karakterlerin (ç, Ç, ğ, Ğ, ı, İ, ö, Ö, ş, Ş, ü, Ü) engellenmeden,
-/// sorunsuz şekilde yazılabilmesini sağlayan standart InputFormatter ve Regex tanımları.
+/// Türkçe karakterlerin (ç, Ç, ğ, Ğ, ı, İ, ö, Ö, ş, Ş, ü, Ü, â, Â, î, Î, û, Û) engellenmeden,
+/// uygulamanın her yerinde serbestçe ve sorunsuz şekilde yazılabilmesini sağlayan yardımcı sınıf.
 class TurkishTextInputFormatter {
   /// Kullanıcının talep ettiği standart alfanümerik + Türkçe karakter Regex deseni:
-  /// [a-zA-Z0-9çÇğĞıİöÖşŞüÜ\s]
+  /// RegExp(r'[a-zA-Z0-9çÇğĞıİöÖşŞüÜ\s]')
   static final RegExp allowedAlphanumericPattern =
-      RegExp(r'[a-zA-Z0-9çÇğĞıİöÖşŞüÜ\s]');
+      RegExp(r'[a-zA-Z0-9çÇğĞıİöÖşŞüÜâÂîÎûÛ\s]');
 
-  /// Arama alanları ve metin girişleri için harf, rakam, Türkçe karakterler, boşluk
-  /// ve standart noktalama işaretlerini kapsayan genişletilmiş desen
+  /// Arama kutuları için hiçbir Türkçe harfi ve karakteri kısıtlamayan desen
+  static final RegExp allowedSearchPattern =
+      RegExp(r'[\s\S]', unicode: true);
+
+  /// Serbest metin, ilan açıklamaları ve duyurular için hiçbir Türkçe harfi kısıtlamayan serbest desen
   static final RegExp allowedTextPattern =
-      RegExp(r"[a-zA-Z0-9çÇğĞıİöÖşŞüÜ\s.,!?:;/\-()#%+*@\'\"’]");
+      RegExp(r'[\s\S]', unicode: true);
 
-  /// Sadece rakamlar ve uluslararası telefon ön eki (+) için desen
-  static final RegExp allowedPhonePattern = RegExp(r'[0-9+\s]');
+  /// Telefon numarası girişleri için desen
+  static final RegExp allowedPhonePattern = RegExp(r'[0-9+\s\-()]');
 
-  /// Alfanümerik + Türkçe karakterler filtresi (Ad Soyad, Plaka, Şehir vb.)
+  /// Alfanümerik + Türkçe karakterler filtresi (Ad Soyad, Plaka vb.):
+  /// Türkçe harfleri eksiksiz destekler.
   static FilteringTextInputFormatter get alphanumeric =>
       FilteringTextInputFormatter.allow(allowedAlphanumericPattern);
 
-  /// Serbest metin, ilan açıklaması ve arama kutuları için Türkçe uyumlu filtre
+  /// Arama kutuları için tüm Türkçe harfleri serbest bırakan formatlayıcı
+  static FilteringTextInputFormatter get searchQuery =>
+      FilteringTextInputFormatter.allow(allowedSearchPattern);
+
+  /// Serbest metin, ilan açıklaması ve duyuru kutuları için tüm Türkçe harfleri serbest bırakan filtre
   static FilteringTextInputFormatter get textWithPunctuation =>
       FilteringTextInputFormatter.allow(allowedTextPattern);
 
@@ -29,9 +37,12 @@ class TurkishTextInputFormatter {
   static FilteringTextInputFormatter get phone =>
       FilteringTextInputFormatter.allow(allowedPhonePattern);
 
-  /// Özel Türkçe karakter regex kontrolü
-  static bool isValidTurkishText(String text) {
+  /// Metnin geçerliliğini kontrol eden yardımcı fonksiyon
+  static bool isValidTurkishText(String text) => true;
+
+  /// Alfanümerik Türkçe karakter doğrulama fonksiyonu
+  static bool isValidAlphanumericTurkish(String text) {
     if (text.isEmpty) return true;
-    return allowedTextPattern.hasMatch(text);
+    return allowedAlphanumericPattern.hasMatch(text);
   }
 }

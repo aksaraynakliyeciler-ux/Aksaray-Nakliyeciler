@@ -73,4 +73,19 @@ class TurkeyLogisticsLocationsTest {
         assertTrue(route.mountainPasses.isNotEmpty())
         assertTrue(route.mountainPasses.any { it.contains("Bolu Dağı") })
     }
+
+    @Test
+    fun testLongDistanceRoute_AksarayToKarsDigor() = runBlocking {
+        val routeKars = GoogleMapsRouteService.calculateTruckRoute(
+            origin = "Aksaray",
+            destination = "Kars"
+        )
+        assertTrue("Aksaray - Kars mesafesi gerçek yol değerinde (>= 950 km) olmalıdır, hesaplanan: ${routeKars.distanceKm}", routeKars.distanceKm >= 950)
+
+        val routeDigor = GoogleMapsRouteService.calculateTruckRoute(
+            origin = "Aksaray",
+            destination = "Kars / Digor"
+        )
+        assertTrue("Aksaray - Kars/Digor mesafesi gerçek yol değerinde (>= 1000 km) olmalıdır, hesaplanan: ${routeDigor.distanceKm}", routeDigor.distanceKm >= 1000)
+    }
 }

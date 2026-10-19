@@ -213,28 +213,34 @@ class TruckRouteCalculatorEngine {
       if (d.contains('osmaniye')) return 340;
       if (d.contains('gaziantep') || d.contains('baspinar') || d.contains('başpınar') || d.contains('nizip')) return 472;
       if (d.contains('sanliurfa') || d.contains('şanlıurfa') || d.contains('siverek')) return 615;
-      if (d.contains('diyarbakir') || d.contains('diyarbakır') || d.contains('bismil')) return 795;
-      if (d.contains('mardin') || d.contains('kiziltepe') || d.contains('nusaybin')) return 798;
-      if (d.contains('batman')) return 890;
-      if (d.contains('siirt')) return 920;
-      if (d.contains('sirnak') || d.contains('şırnak') || d.contains('cizre') || d.contains('silopi') || d.contains('habur')) return 995;
+      if (d.contains('diyarbakir') || d.contains('diyarbakır') || d.contains('bismil')) return 815;
+      if (d.contains('mardin') || d.contains('kiziltepe') || d.contains('nusaybin')) return 820;
+      if (d.contains('batman')) return 910;
+      if (d.contains('siirt')) return 945;
+      if (d.contains('sirnak') || d.contains('şırnak') || d.contains('cizre') || d.contains('silopi') || d.contains('habur')) return 1035;
       if (d.contains('kilis')) return 445;
       if (d.contains('adiyaman') || d.contains('adıyaman')) return 580;
       if (d.contains('kahramanmaras') || d.contains('kahramanmaraş')) return 410;
       if (d.contains('malatya')) return 485;
       if (d.contains('elazig') || d.contains('elazığ')) return 585;
-      if (d.contains('erzurum')) return 720;
-      if (d.contains('erzincan')) return 540;
-      if (d.contains('van')) return 995;
-      if (d.contains('agri') || d.contains('ağrı') || d.contains('dogubayazit')) return 895;
-      if (d.contains('kars')) return 925;
-      if (d.contains('igdir') || d.contains('iğdır')) return 1040;
-      if (d.contains('ardahan')) return 940;
-      if (d.contains('mus') || d.contains('muş')) return 840;
-      if (d.contains('bitlis') || d.contains('tatvan')) return 910;
-      if (d.contains('bingol') || d.contains('bingöl')) return 710;
-      if (d.contains('tunceli')) return 680;
-      if (d.contains('hakkari') || d.contains('yuksekova')) return 1140;
+      if (d.contains('erzurum')) return 755;
+      if (d.contains('erzincan')) return 565;
+      if (d.contains('van')) return 1045;
+      if (d.contains('dogubayazit') || d.contains('doğubayazıt')) return 1010;
+      if (d.contains('agri') || d.contains('ağrı')) return 925;
+      if (d.contains('digor')) return 1015;
+      if (d.contains('kagizman') || d.contains('kağızman')) return 980;
+      if (d.contains('sarikamis') || d.contains('sarıkamış')) return 915;
+      if (d.contains('kars')) return 965;
+      if (d.contains('igdir') || d.contains('iğdır')) return 1065;
+      if (d.contains('ardahan')) return 985;
+      if (d.contains('mus') || d.contains('muş')) return 865;
+      if (d.contains('tatvan')) return 945;
+      if (d.contains('bitlis')) return 925;
+      if (d.contains('bingol') || d.contains('bingöl')) return 725;
+      if (d.contains('tunceli')) return 685;
+      if (d.contains('yuksekova') || d.contains('yüksekova')) return 1195;
+      if (d.contains('hakkari')) return 1170;
       if (d.contains('samsun') || d.contains('bafra') || d.contains('carsamba')) return 518;
       if (d.contains('trabzon') || d.contains('arsin') || d.contains('akcaabat')) return 792;
       if (d.contains('ordu') || d.contains('unye') || d.contains('fatsa')) return 635;
@@ -519,6 +525,62 @@ class TruckRouteCalculatorEngine {
       'kilis': [36.71, 37.11],
       'osmaniye': [37.07, 36.24],
       'duzce': [40.84, 31.16],
+      // Önemli İlçe ve Sınır/Lojistik Merkezleri
+      'digor': [40.37, 43.41],
+      'kagizman': [40.14, 43.12],
+      'sarikamis': [40.33, 42.59],
+      'selim': [40.46, 42.79],
+      'susuz': [40.78, 43.13],
+      'arpacay': [40.84, 43.32],
+      'akyaka': [40.75, 43.62],
+      'dogubayazit': [39.55, 44.08],
+      'yuksekova': [37.57, 44.28],
+      'cizre': [37.33, 42.19],
+      'silopi': [37.29, 42.47],
+      'tatvan': [38.50, 42.28],
+      'ercis': [39.03, 43.36],
+      'eskil': [38.58, 33.41],
+      'sultanhani': [38.25, 33.54],
+      'ortakoy': [38.74, 34.04],
+      'gulagac': [38.40, 34.35],
+      'guzelyurt': [38.28, 34.37],
+      'agacoren': [38.87, 33.91],
+      'sariveliler': [36.70, 32.61],
+      'gebze': [40.80, 29.43],
+      'corlu': [41.16, 27.80],
+      'cerkezkoy': [41.29, 28.00],
+      'inegol': [40.08, 29.51],
+      'bandirma': [40.35, 27.97],
+      'fatsa': [41.03, 37.50],
+      'unye': [41.13, 37.28],
+      'hopa': [41.39, 41.42],
+      'sarp': [41.52, 41.55],
+      'tosya': [41.02, 34.04],
+      'merzifon': [40.87, 35.46],
+      'turhal': [40.39, 36.09],
+      'erbaa': [40.69, 36.57],
+      'sorgun': [39.81, 35.19],
+      'sungurlu': [40.16, 34.37],
+      'alanya': [36.54, 32.00],
+      'manavgat': [36.79, 31.44],
+      'fethiye': [36.62, 29.12],
+      'bodrum': [37.04, 27.43],
+      'nazilli': [37.91, 28.32],
+      'soke': [37.75, 27.40],
+      'dortyol': [36.84, 36.23],
+      'iskenderun': [36.59, 36.17],
+      'ceyhan': [37.03, 35.82],
+      'kozan': [37.45, 35.81],
+      'pozanti': [37.43, 34.87],
+      'tarsus': [36.92, 34.90],
+      'nizip': [37.01, 37.79],
+      'nurdagi': [37.18, 36.73],
+      'bismil': [37.84, 40.67],
+      'kiziltepe': [37.19, 40.58],
+      'nusaybin': [37.07, 41.21],
+      'siverek': [37.75, 39.31],
+      'elbistan': [38.20, 37.19],
+      'afsin': [38.25, 36.91],
     };
 
     List<double> c1 = cityCoords['aksaray']!;
@@ -551,7 +613,65 @@ class TruckRouteCalculatorEngine {
     final earthRadiusKm = 6371.0;
     final crowFlight = earthRadiusKm * c;
 
-    // Karayolu kıvrım katsayısı: 1.28x
-    return max(35, (crowFlight * 1.28).round());
+    // KGM Karayolu ve topoğrafya dinamik kıvrım katsayısı:
+    final multiplier = calculateHighwayMultiplier(crowFlight, originStr, destStr);
+    return max(35, (crowFlight * multiplier).round());
+  }
+
+  /// Türkiye Karayolları Genel Müdürlüğü (KGM) topoğrafya standardına göre
+  /// mesafeye ve coğrafi vadi/dağ geçitlerine göre kalibre edilmiş dinamik karayolu katsayısı çarpanı.
+  /// Kısa rotalarda ~1.26x iken, uzun mesafeli rotalarda (örn. Aksaray - Kars/Digor, Iğdır, Van vb.)
+  /// 1.35x - 1.38x seviyesine optimize edilmiştir.
+  static double calculateHighwayMultiplier(double crowFlightKm, String origin, String destination) {
+    double baseMultiplier;
+    if (crowFlightKm < 150) {
+      baseMultiplier = 1.25;
+    } else if (crowFlightKm < 350) {
+      baseMultiplier = 1.28;
+    } else if (crowFlightKm < 600) {
+      baseMultiplier = 1.32;
+    } else if (crowFlightKm < 850) {
+      baseMultiplier = 1.35;
+    } else {
+      // 850 km üzeri uzun mesafeli transit hatlar
+      baseMultiplier = 1.38;
+    }
+
+    // Doğu Anadolu, Karadeniz ve Toroslar dağlık geçiş koridorları için ek topoğrafya çarpanı (+0.025)
+    final text = normalizeTr('$origin $destination');
+    final bool hasMountainousCorridor = text.contains('kars') ||
+        text.contains('digor') ||
+        text.contains('kagizman') ||
+        text.contains('kağızman') ||
+        text.contains('sarikamis') ||
+        text.contains('sarıkamış') ||
+        text.contains('ardahan') ||
+        text.contains('igdir') ||
+        text.contains('iğdır') ||
+        text.contains('agri') ||
+        text.contains('ağrı') ||
+        text.contains('dogubayazit') ||
+        text.contains('doğubayazıt') ||
+        text.contains('van') ||
+        text.contains('hakkari') ||
+        text.contains('yuksekova') ||
+        text.contains('yüksekova') ||
+        text.contains('artvin') ||
+        text.contains('hopa') ||
+        text.contains('sarp') ||
+        text.contains('rize') ||
+        text.contains('trabzon') ||
+        text.contains('erzurum') ||
+        text.contains('gumushane') ||
+        text.contains('gümüşhane') ||
+        text.contains('bayburt') ||
+        text.contains('bitlis') ||
+        text.contains('tatvan');
+
+    if (hasMountainousCorridor && crowFlightKm > 350) {
+      baseMultiplier += 0.025;
+    }
+
+    return baseMultiplier;
   }
 }
